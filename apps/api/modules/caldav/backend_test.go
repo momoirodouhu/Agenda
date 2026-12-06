@@ -1,11 +1,17 @@
 package caldav
 
 import (
+	"context"
 	"encoding/xml"
+	"net/http"
+	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/momoirodouhu/Agenda/apps/api/schemas"
+
+	gocaldav "github.com/emersion/go-webdav/caldav"
 )
 
 // Apple's MKCALENDAR body uses namespaced elements; confirm displayname and
@@ -111,6 +117,119 @@ func TestToCalendarObjectFallback(t *testing.T) {
 			}
 			if color, _ := evts[0].Props.Text("COLOR"); color != e.Color {
 				t.Fatalf("rebuilt COLOR = %q, want %q", color, e.Color)
+			}
+		})
+	}
+}
+
+type stubCaldavBackend struct {
+	gocaldav.Backend
+	cal          gocaldav.Calendar
+	updatedColor string
+}
+
+func (s *stubCaldavBackend) CurrentUserPrincipal(context.Context) (string, error) {
+	return "/dav/alice@example.com", nil
+}
+
+func (s *stubCaldavBackend) CalendarHomeSetPath(context.Context) (string, error) {
+	return "/dav/alice@example.com/calendars", nil
+}
+
+func (s *stubCaldavBackend) GetCalendar(context.Context, string) (*gocaldav.Calendar, error) {
+	c := s.cal
+	return &c, nil
+}
+
+func (s *stubCaldavBackend) UpdateCalendarColor(_ context.Context, _ string, color string) error {
+	s.updatedColor = color
+	s.cal.Color = normalizeColor(color)
+	return nil
+}
+
+func TestPropPatchCalendarColor(t *testing.T) {
+	stub := &stubCaldavBackend{
+		cal: gocaldav.Calendar{
+			Path:  "/dav/alice@example.com/calendars/1",
+			Name:  "Work",
+			Color: "#1D9BF6",
+		},
+	}
+	h := &gocaldav.Handler{Backend: stub, Prefix: davPrefix}
+
+	body := `<?xml version="1.0" encoding="utf-8"?>
+<d:propertyupdate xmlns:d="DAV:" xmlns:a="http://apple.com/ns/ical/">
+  <d:set><d:prop><a:calendar-color>#FF0000FF</a:calendar-color><d:displayname>Renamed</d:displayname></d:prop></d:set>
+</d:propertyupdate>`
+
+	req := httptest.NewRequest("PROPPATCH", stub.cal.Path+"/", strings.NewReader(body))
+	req.Header.Set("Content-Type", "application/xml")
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusMultiStatus {
+		t.Fatalf("status = %d, want %d: %s", rec.Code, http.StatusMultiStatus, rec.Body.String())
+	}
+	respBody := rec.Body.String()
+	if !strings.Contains(respBody, "calendar-color") || !strings.Contains(respBody, "200") {
+		t.Fatalf("expected 200 OK for calendar-color: %s", respBody)
+	}
+	if !strings.Contains(respBody, "displayname") || !strings.Contains(respBody, "403") {
+		t.Fatalf("expected 403 Forbidden for displayname: %s", respBody)
+	}
+	if stub.updatedColor != "#FF0000FF" || stub.cal.Color != "#FF0000" {
+		t.Fatalf("updatedColor = %q, cal.Color = %q", stub.updatedColor, stub.cal.Color)
+	}
+}
+
+func TestToCaldavCalendarColorPropFind(t *testing.T) {
+	homeSet := "/dav/alice@example.com/calendars"
+	colored := toCaldavCalendar(&schemas.Calendar{
+		ID:        1,
+		Name:      "Work",
+		Color:     "#1D9BF6",
+		SyncToken: "ctag-1",
+	}, homeSet)
+	if colored.Color != "#1D9BF6" {
+		t.Fatalf("toCaldavCalendar Color = %q, want #1D9BF6", colored.Color)
+	}
+
+	uncolored := toCaldavCalendar(&schemas.Calendar{
+		ID:   2,
+		Name: "Empty",
+	}, homeSet)
+	if uncolored.Color != "" {
+		t.Fatalf("toCaldavCalendar Color = %q, want empty", uncolored.Color)
+	}
+
+	propfindBody := `<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="DAV:"><d:allprop/></d:propfind>`
+
+	for _, tc := range []struct {
+		name      string
+		cal       gocaldav.Calendar
+		wantColor bool
+	}{
+		{name: "with color", cal: colored, wantColor: true},
+		{name: "without color", cal: uncolored, wantColor: false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			h := &gocaldav.Handler{Backend: &stubCaldavBackend{cal: tc.cal}, Prefix: davPrefix}
+			req := httptest.NewRequest("PROPFIND", tc.cal.Path+"/", strings.NewReader(propfindBody))
+			req.Header.Set("Depth", "0")
+			req.Header.Set("Content-Type", "application/xml")
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, req)
+
+			if rec.Code != http.StatusMultiStatus {
+				t.Fatalf("status = %d, want %d: %s", rec.Code, http.StatusMultiStatus, rec.Body.String())
+			}
+			body := rec.Body.String()
+			hasColor := strings.Contains(body, "calendar-color") && strings.Contains(body, "http://apple.com/ns/ical/")
+			if tc.wantColor && (!hasColor || !strings.Contains(body, "#1D9BF6")) {
+				t.Fatalf("expected calendar-color #1D9BF6 in PROPFIND response: %s", body)
+			}
+			if !tc.wantColor && hasColor {
+				t.Fatalf("did not expect calendar-color in PROPFIND response: %s", body)
 			}
 		})
 	}

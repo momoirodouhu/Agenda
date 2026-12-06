@@ -135,6 +135,7 @@ func (s *Service) UpdateCalendar(ctx context.Context, userID int64, calendarID i
 	cal.Name = req.Name
 	cal.Color = req.Color
 	cal.Description = req.Description
+	cal.SyncToken = syncToken()
 	if err := s.write(ctx, func(tx *gorm.DB) error {
 		return tx.Save(cal).Error
 	}); err != nil {

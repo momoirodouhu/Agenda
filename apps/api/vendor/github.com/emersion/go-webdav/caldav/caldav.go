@@ -67,6 +67,7 @@ type Calendar struct {
 	Path                  string
 	Name                  string
 	Description           string
+	Color                 string // exposed as a:calendar-color for Apple Calendar
 	MaxResourceSize       int64
 	SupportedComponentSet []string
 	SyncToken             string // exposed as cs:getctag for Apple Calendar

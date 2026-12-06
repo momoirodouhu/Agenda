@@ -47,7 +47,12 @@ const propfindAll = `<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="
 
 const proppatchColor = `<?xml version="1.0" encoding="utf-8"?>
 <d:propertyupdate xmlns:d="DAV:" xmlns:a="http://apple.com/ns/ical/">
-<d:set><d:prop><a:calendar-color>#FF0000</a:calendar-color></d:prop></d:set>
+<d:set><d:prop><a:calendar-color>#FF0000FF</a:calendar-color></d:prop></d:set>
+</d:propertyupdate>`
+
+const proppatchUnsupported = `<?xml version="1.0" encoding="utf-8"?>
+<d:propertyupdate xmlns:d="DAV:">
+<d:set><d:prop><d:displayname>Renamed</d:displayname></d:prop></d:set>
 </d:propertyupdate>`
 
 type davCase struct {
@@ -63,7 +68,7 @@ func patchedServer(t *testing.T) (*httptest.Server, string) {
 	if err := db.Create(&user).Error; err != nil {
 		t.Fatalf("create user: %v", err)
 	}
-	cal := schemas.Calendar{OwnerID: user.ID, Slug: "work", Name: "Work", SyncToken: "ctag-42"}
+	cal := schemas.Calendar{OwnerID: user.ID, Slug: "work", Name: "Work", Color: "#1D9BF6", SyncToken: "ctag-42"}
 	if err := db.Create(&cal).Error; err != nil {
 		t.Fatalf("create calendar: %v", err)
 	}
@@ -122,9 +127,17 @@ func TestVendoredGoWebdavPatches(t *testing.T) {
 			method: "PROPFIND", path: calPath + "/", body: propfindAll, status: http.StatusMultiStatus,
 			contains: []string{"http://calendarserver.org/ns/", "getctag", "ctag-42"},
 		},
-		"proppatch answers 207 with 403": {
+		"calendar exposes apple calendar-color": {
+			method: "PROPFIND", path: calPath + "/", body: propfindAll, status: http.StatusMultiStatus,
+			contains: []string{"http://apple.com/ns/ical/", "calendar-color", "#1D9BF6"},
+		},
+		"proppatch calendar-color answers 207 with 200": {
 			method: "PROPPATCH", path: calPath + "/", body: proppatchColor, status: http.StatusMultiStatus,
-			contains: []string{"calendar-color", "403"},
+			contains: []string{"calendar-color", "200"},
+		},
+		"proppatch unsupported prop answers 207 with 403": {
+			method: "PROPPATCH", path: calPath + "/", body: proppatchUnsupported, status: http.StatusMultiStatus,
+			contains: []string{"displayname", "403"},
 		},
 	}
 	for name, c := range cases {

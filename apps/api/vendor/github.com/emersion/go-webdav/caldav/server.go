@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/xml"
+	"errors"
 	"fmt"
 	"mime"
 	"net/http"
@@ -42,6 +43,12 @@ type Backend interface {
 	DeleteCalendarObject(ctx context.Context, path string) error
 
 	webdav.UserPrincipalBackend
+}
+
+// CalendarColorUpdater is an optional interface that a Backend may implement to
+// support updating a calendar's color via PROPPATCH.
+type CalendarColorUpdater interface {
+	UpdateCalendarColor(ctx context.Context, path string, color string) error
 }
 
 // Handler handles CalDAV HTTP requests. It can be used to create a CalDAV
@@ -582,6 +589,11 @@ func (b *backend) propFindCalendar(ctx context.Context, propfind *internal.PropF
 		props[getCTagName] = internal.PropFindValue(&getCTag{Value: cal.SyncToken})
 	}
 
+	// calendar-color — Apple Calendar extension.
+	if cal.Color != "" {
+		props[calendarColorName] = internal.PropFindValue(&calendarColor{Value: cal.Color})
+	}
+
 	// TODO: CALDAV:calendar-timezone, CALDAV:min-date-time, CALDAV:max-date-time, CALDAV:max-instances, CALDAV:max-attendees-per-instance
 
 	return internal.NewPropFindResponse(cal.Path, propfind, props)
@@ -673,27 +685,48 @@ func (b *backend) propFindAllCalendarObjects(ctx context.Context, propfind *inte
 }
 
 func (b *backend) PropPatch(r *http.Request, update *internal.PropertyUpdate) (*internal.Response, error) {
-	// Return a proper 207 Multi-Status with 403 for each property rather than a
-	// bare 501 — iOS treats a non-2xx/207 response as a fatal server error and
-	// may mark the account inactive. 403 in a propstat means "read-only property"
-	// which clients handle gracefully.
+	// Return a proper 207 Multi-Status with 403 for unsupported/read-only
+	// properties rather than a bare 501 — iOS treats a non-2xx/207 response as
+	// a fatal server error and may mark the account inactive. 403 in a propstat
+	// means "read-only property" which clients handle gracefully.
 	resp := &internal.Response{
 		Hrefs: []internal.Href{{Path: r.URL.Path}},
 	}
-	rejectProps := func(prop internal.Prop) {
-		for _, raw := range prop.Raw {
+	updater, canUpdateColor := b.Backend.(CalendarColorUpdater)
+	for _, set := range update.Set {
+		for _, raw := range set.Prop.Raw {
+			name, ok := raw.XMLName()
+			if !ok {
+				continue
+			}
+			if name == calendarColorName && canUpdateColor {
+				var cc calendarColor
+				if err := raw.Decode(&cc); err != nil {
+					resp.EncodeProp(http.StatusBadRequest, internal.NewRawXMLElement(name, nil, nil))
+					continue
+				}
+				if err := updater.UpdateCalendarColor(r.Context(), r.URL.Path, cc.Value); err != nil {
+					var httpErr *internal.HTTPError
+					if errors.As(err, &httpErr) && (httpErr.Code == http.StatusUnauthorized || httpErr.Code == http.StatusNotFound) {
+						return nil, err
+					}
+					resp.EncodeProp(http.StatusForbidden, internal.NewRawXMLElement(name, nil, nil))
+					continue
+				}
+				resp.EncodeProp(http.StatusOK, internal.NewRawXMLElement(name, nil, nil))
+				continue
+			}
+			resp.EncodeProp(http.StatusForbidden, internal.NewRawXMLElement(name, nil, nil))
+		}
+	}
+	for _, remove := range update.Remove {
+		for _, raw := range remove.Prop.Raw {
 			name, ok := raw.XMLName()
 			if !ok {
 				continue
 			}
 			resp.EncodeProp(http.StatusForbidden, internal.NewRawXMLElement(name, nil, nil))
 		}
-	}
-	for _, set := range update.Set {
-		rejectProps(set.Prop)
-	}
-	for _, remove := range update.Remove {
-		rejectProps(remove.Prop)
 	}
 	return resp, nil
 }

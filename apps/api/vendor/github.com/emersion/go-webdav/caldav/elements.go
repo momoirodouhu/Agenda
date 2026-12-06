@@ -13,6 +13,9 @@ const namespace = "urn:ietf:params:xml:ns:caldav"
 // Apple CalDAV Server (CalendarServer) extension namespace.
 const calendarServerNS = "http://calendarserver.org/ns/"
 
+// Apple iCal extension namespace.
+const appleICalNS = "http://apple.com/ns/ical/"
+
 var (
 	calendarHomeSetName = xml.Name{namespace, "calendar-home-set"}
 
@@ -29,10 +32,18 @@ var (
 
 	// cs:getctag — Apple extension, signals calendar change to iOS/macOS Calendar.
 	getCTagName = xml.Name{calendarServerNS, "getctag"}
+
+	// calendar-color — Apple extension, exposes calendar color to iOS/macOS Calendar.
+	calendarColorName = xml.Name{appleICalNS, "calendar-color"}
 )
 
 type getCTag struct {
 	XMLName xml.Name `xml:"http://calendarserver.org/ns/ getctag"`
+	Value   string   `xml:",chardata"`
+}
+
+type calendarColor struct {
+	XMLName xml.Name `xml:"http://apple.com/ns/ical/ calendar-color"`
 	Value   string   `xml:",chardata"`
 }
 

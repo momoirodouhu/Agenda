@@ -223,6 +223,32 @@ func (b *Backend) GetCalendar(ctx context.Context, reqPath string) (*caldav.Cale
 	return &c, nil
 }
 
+// UpdateCalendarColor persists a calendar color sent by a CalDAV client via
+// PROPPATCH and bumps the calendar's sync token.
+func (b *Backend) UpdateCalendarColor(ctx context.Context, reqPath string, color string) error {
+	if err := b.validatePathUser(ctx, reqPath); err != nil {
+		return err
+	}
+	cal, err := b.loadCalendarByPath(ctx, reqPath)
+	if err != nil {
+		return err
+	}
+	if err := b.checkCalendarWriteAccess(ctx, cal.ID); err != nil {
+		return err
+	}
+	normalized := normalizeColor(color)
+	if normalized == "" {
+		return webdav.NewHTTPError(http.StatusBadRequest, fmt.Errorf("invalid calendar color"))
+	}
+	if err := b.db.WithContext(ctx).Model(&schemas.Calendar{}).Where("id = ?", cal.ID).Updates(map[string]any{
+		"color":      normalized,
+		"sync_token": newSyncToken(),
+	}).Error; err != nil {
+		return webdav.NewHTTPError(http.StatusInternalServerError, err)
+	}
+	return nil
+}
+
 func (b *Backend) GetCalendarObject(ctx context.Context, objPath string, req *caldav.CalendarCompRequest) (*caldav.CalendarObject, error) {
 	if err := b.validatePathUser(ctx, objPath); err != nil {
 		return nil, err
@@ -612,6 +638,7 @@ func toCaldavCalendar(c *schemas.Calendar, homeSet string) caldav.Calendar {
 		Path:                  homeSet + "/" + calPathSeg(c),
 		Name:                  c.Name,
 		Description:           c.Description,
+		Color:                 c.Color,
 		SupportedComponentSet: []string{ical.CompEvent},
 		SyncToken:             c.SyncToken,
 	}
