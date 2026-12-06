@@ -17,6 +17,9 @@ func TestCreateReturnsEveryField(t *testing.T) {
 	if evt.Timezone != "Europe/Paris" || evt.Color != "#ff8800" {
 		t.Fatalf("timezone/color = %q/%q", evt.Timezone, evt.Color)
 	}
+	if !strings.Contains(h.raw(evt.ID), "COLOR:#ff8800") {
+		t.Fatalf("ICS lacks COLOR:#ff8800:\n%s", h.raw(evt.ID))
+	}
 	if len(evt.Attendees) != 1 || evt.Attendees[0].Email != "bob@example.com" || evt.Attendees[0].Role != "optional" {
 		t.Fatalf("attendees = %+v", evt.Attendees)
 	}
@@ -60,6 +63,9 @@ func TestUpdateKeepsOmittedFieldsAndZone(t *testing.T) {
 	if got.Timezone != "Europe/Paris" || got.Color != "#112233" || len(got.Attendees) != 1 || len(got.Reminders) != 1 {
 		t.Fatalf("update dropped stored fields: %+v", got)
 	}
+	if !strings.Contains(h.raw(evt.ID), "COLOR:#112233") {
+		t.Fatalf("ICS lacks COLOR:#112233:\n%s", h.raw(evt.ID))
+	}
 	if !strings.Contains(h.raw(evt.ID), "DTSTART;TZID=Europe/Paris:") {
 		t.Fatalf("series was re-anchored:\n%s", h.raw(evt.ID))
 	}
@@ -75,6 +81,9 @@ func TestUpdateClearsWhenEmpty(t *testing.T) {
 	_, got, _ := h.do(http.MethodPut, "/events/"+itoa(evt.ID), body)
 	if got.Color != "" || len(got.Attendees) != 0 || len(got.Reminders) != 0 {
 		t.Fatalf("empty values did not clear: %+v", got)
+	}
+	if strings.Contains(h.raw(evt.ID), "COLOR:") {
+		t.Fatalf("ICS still has COLOR after clearing:\n%s", h.raw(evt.ID))
 	}
 }
 

@@ -114,3 +114,27 @@ func mustDecorate(t *testing.T, raw, prev string, x extras, keep bool) string {
 	}
 	return out
 }
+
+func TestRenderWritesAndClearsColorInRawICS(t *testing.T) {
+	color := "#2563eb"
+	evt := &schemas.Event{
+		UID:    "color@agenda",
+		Title:  "Colored",
+		Status: "confirmed",
+	}
+	if err := renderNew(evt, &CreateEventRequest{Color: &color}); err != nil {
+		t.Fatalf("renderNew: %v", err)
+	}
+	if !strings.Contains(evt.RawICS, "COLOR:#2563eb\r\n") {
+		t.Fatalf("RawICS lacks COLOR:#2563eb:\n%s", evt.RawICS)
+	}
+
+	empty := ""
+	prev := updateSnapshot{raw: evt.RawICS, zone: "UTC"}
+	if err := renderUpdated(evt, &UpdateEventRequest{Color: &empty}, prev); err != nil {
+		t.Fatalf("renderUpdated: %v", err)
+	}
+	if strings.Contains(evt.RawICS, "COLOR:") {
+		t.Fatalf("RawICS still has COLOR after clearing:\n%s", evt.RawICS)
+	}
+}

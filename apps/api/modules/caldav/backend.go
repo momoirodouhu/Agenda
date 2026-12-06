@@ -672,6 +672,9 @@ func eventToICS(e *schemas.Event) *ical.Calendar {
 	if e.RecurrenceRule != "" {
 		evt.Props.SetText(ical.PropRecurrenceRule, e.RecurrenceRule)
 	}
+	if e.Color != "" {
+		evt.Props.SetText(ical.PropColor, e.Color)
+	}
 	if e.Status != "" {
 		evt.Props.SetText(ical.PropStatus, strings.ToUpper(e.Status))
 	}

@@ -95,6 +95,7 @@ func TestToCalendarObjectFallback(t *testing.T) {
 				StartAt: start,
 				EndAt:   start.Add(time.Hour),
 				Status:  "confirmed",
+				Color:   "#2563eb",
 				RawICS:  raw,
 			}
 			co, err := toCalendarObject(e, "/dav/x/calendars/1/"+e.UID+".ics")
@@ -107,6 +108,9 @@ func TestToCalendarObjectFallback(t *testing.T) {
 			}
 			if uid, _ := evts[0].Props.Text("UID"); uid != e.UID {
 				t.Fatalf("rebuilt UID = %q, want %q", uid, e.UID)
+			}
+			if color, _ := evts[0].Props.Text("COLOR"); color != e.Color {
+				t.Fatalf("rebuilt COLOR = %q, want %q", color, e.Color)
 			}
 		})
 	}
