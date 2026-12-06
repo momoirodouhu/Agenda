@@ -128,6 +128,9 @@ func prepareCreate(req *CreateEventRequest) error {
 		return err
 	}
 	req.RecurrenceRule = rule
+	if req.IsAllDay {
+		req.StartAt, req.EndAt = normalizeAllDayBounds(req.StartAt, req.EndAt, req.Timezone)
+	}
 	return nil
 }
 
@@ -211,6 +214,9 @@ func (s *Service) UpdateEvent(ctx context.Context, userID int64, eventID int64, 
 		if err := s.checkCalendarWriteAccess(ctx, userID, req.CalendarID); err != nil {
 			return nil, err
 		}
+	}
+	if req.IsAllDay {
+		req.StartAt, req.EndAt = normalizeAllDayBounds(req.StartAt, req.EndAt, updateZone(evt, req))
 	}
 	return s.applyUpdate(ctx, evt, req)
 }
@@ -335,6 +341,10 @@ func creatorOf(e *schemas.Event) *EventCreator {
 }
 
 func responseWith(e *schemas.Event, d eventDetails) EventResponse {
+	startAt, endAt := e.StartAt, e.EndAt
+	if e.IsAllDay {
+		startAt, endAt = normalizeAllDayBounds(e.StartAt, e.EndAt, d.timezone)
+	}
 	return EventResponse{
 		ID:                 e.ID,
 		CalendarID:         e.CalendarID,
@@ -343,8 +353,8 @@ func responseWith(e *schemas.Event, d eventDetails) EventResponse {
 		Title:              e.Title,
 		Description:        e.Description,
 		Location:           e.Location,
-		StartAt:            e.StartAt,
-		EndAt:              e.EndAt,
+		StartAt:            startAt,
+		EndAt:              endAt,
 		IsAllDay:           e.IsAllDay,
 		RecurrenceRule:     e.RecurrenceRule,
 		Status:             e.Status,
@@ -433,8 +443,9 @@ func buildRawICS(e *schemas.Event, loc *time.Location) string {
 	ics += fold(fmt.Sprintf("SEQUENCE:%d", e.Sequence))
 	ics += fold(fmt.Sprintf("SUMMARY:%s", escapeICS(e.Title)))
 	if e.IsAllDay {
-		ics += fold(fmt.Sprintf("DTSTART;VALUE=DATE:%s", e.StartAt.UTC().Format("20060102")))
-		ics += fold(fmt.Sprintf("DTEND;VALUE=DATE:%s", allDayEnd(e.EndAt).Format("20060102")))
+		start, end := normalizeAllDayBounds(e.StartAt, e.EndAt, e.Timezone)
+		ics += fold(fmt.Sprintf("DTSTART;VALUE=DATE:%s", start.Format("20060102")))
+		ics += fold(fmt.Sprintf("DTEND;VALUE=DATE:%s", end.Format("20060102")))
 	} else if e.RecurrenceRule != "" && loc != time.UTC {
 		ics += fold(fmt.Sprintf("DTSTART;TZID=%s:%s", loc.String(), e.StartAt.In(loc).Format(localFmt)))
 		ics += fold(fmt.Sprintf("DTEND;TZID=%s:%s", loc.String(), e.EndAt.In(loc).Format(localFmt)))
@@ -474,10 +485,42 @@ func escapeICS(s string) string {
 	return s
 }
 
-func allDayEnd(end time.Time) time.Time {
-	end = end.UTC()
-	if end.Equal(end.Truncate(24 * time.Hour)) {
-		return end
+// normalizeAllDayBounds converts an all-day event's bounds into canonical RFC
+// 5545 UTC midnight-to-midnight dates [start, end) (exclusive end).
+func normalizeAllDayBounds(start, end time.Time, tz string) (time.Time, time.Time) {
+	su := start.UTC()
+	eu := end.UTC()
+	isUTCMidnight := func(t time.Time) bool {
+		return t.Hour() == 0 && t.Minute() == 0 && t.Second() == 0 && t.Nanosecond() == 0
 	}
-	return end.Truncate(24*time.Hour).AddDate(0, 0, 1)
+	if !su.IsZero() && isUTCMidnight(su) && !eu.IsZero() && isUTCMidnight(eu) && eu.After(su) {
+		return su, eu
+	}
+
+	loc := time.UTC
+	if tz != "" {
+		if l, err := time.LoadLocation(tz); err == nil {
+			loc = l
+		}
+	} else if !start.IsZero() {
+		loc = start.Location()
+	}
+
+	sl := start.In(loc)
+	sy, sm, sd := sl.Date()
+	ns := time.Date(sy, sm, sd, 0, 0, 0, 0, time.UTC)
+
+	if end.IsZero() || !end.After(start) {
+		return ns, ns.AddDate(0, 0, 1)
+	}
+	el := end.In(loc)
+	ey, em, ed := el.Date()
+	ne := time.Date(ey, em, ed, 0, 0, 0, 0, time.UTC)
+	if el.Hour() != 0 || el.Minute() != 0 || el.Second() != 0 || el.Nanosecond() != 0 {
+		ne = ne.AddDate(0, 0, 1)
+	}
+	if !ne.After(ns) {
+		ne = ns.AddDate(0, 0, 1)
+	}
+	return ns, ne
 }

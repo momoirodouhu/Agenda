@@ -28,7 +28,7 @@ func TestRescheduleToAllDay(t *testing.T) {
 	yes := true
 	start := time.Date(2026, 11, 12, 14, 0, 0, 0, time.UTC)
 	next, err := reschedule(updateInput{AllDay: &yes}, bounds{start: start, end: start.Add(time.Hour)}, time.UTC)
-	if err != nil || !next.allDay || next.start.Hour() != 0 || next.end.Sub(next.start) != lastMinute {
+	if err != nil || !next.allDay || next.start.Hour() != 0 || next.end.Sub(next.start) != allDaySpan {
 		t.Fatalf("want the whole day, got %+v %v", next, err)
 	}
 }

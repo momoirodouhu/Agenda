@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { Badge, Button, Card, icons } from '@facile/muse';
 	import type { PendingAction } from '$lib/backend';
+	import { eventStartLocal } from '$lib/all-day';
 	import { formatDate } from '$lib/i18n/format';
 	import { t } from '$lib/i18n/index.svelte';
 
@@ -19,7 +20,7 @@
 	const event = $derived(action.event);
 	const when = $derived.by(() => {
 		if (!event) return '';
-		if (event.is_all_day) return formatDate(event.start_at, { dateStyle: 'full' });
+		if (event.is_all_day) return formatDate(eventStartLocal(event), { dateStyle: 'full' });
 		return `${formatDate(event.start_at, { dateStyle: 'full', timeStyle: 'short' })} – ${formatDate(event.end_at, { timeStyle: 'short' })}`;
 	});
 

@@ -461,20 +461,28 @@ func (b *Backend) PutCalendarObject(ctx context.Context, objPath string, calenda
 		}
 	}
 
+	if dtProp := comp.Props.Get(ical.PropDateTimeStart); dtProp != nil {
+		evt.IsAllDay = !strings.Contains(dtProp.Value, "T")
+	}
+
 	dtstart, _ := comp.Props.DateTime(ical.PropDateTimeStart, nil)
 	dtend, _ := comp.Props.DateTime(ical.PropDateTimeEnd, nil)
 	if dtstart.IsZero() {
 		dtstart = time.Now()
+		if evt.IsAllDay {
+			y, m, d := dtstart.UTC().Date()
+			dtstart = time.Date(y, m, d, 0, 0, 0, 0, time.UTC)
+		}
 	}
-	if dtend.IsZero() {
-		dtend = dtstart.Add(time.Hour)
+	if dtend.IsZero() || (evt.IsAllDay && !dtend.After(dtstart)) {
+		if evt.IsAllDay {
+			dtend = dtstart.AddDate(0, 0, 1)
+		} else {
+			dtend = dtstart.Add(time.Hour)
+		}
 	}
 	evt.StartAt = dtstart
 	evt.EndAt = dtend
-
-	if dtProp := comp.Props.Get(ical.PropDateTimeStart); dtProp != nil {
-		evt.IsAllDay = !strings.Contains(dtProp.Value, "T")
-	}
 
 	var dbErr error
 	if notFound {
@@ -684,8 +692,9 @@ func eventToICS(e *schemas.Event) *ical.Calendar {
 	}
 	evt.Props.SetText(ical.PropSummary, e.Title)
 	if e.IsAllDay {
-		evt.Props.SetDate(ical.PropDateTimeStart, e.StartAt.UTC())
-		evt.Props.SetDate(ical.PropDateTimeEnd, e.EndAt.UTC())
+		start, end := allDayUTCRange(e)
+		evt.Props.SetDate(ical.PropDateTimeStart, start)
+		evt.Props.SetDate(ical.PropDateTimeEnd, end)
 	} else {
 		evt.Props.SetDateTime(ical.PropDateTimeStart, e.StartAt.UTC())
 		evt.Props.SetDateTime(ical.PropDateTimeEnd, e.EndAt.UTC())
@@ -707,6 +716,38 @@ func eventToICS(e *schemas.Event) *ical.Calendar {
 	}
 	cal.Children = append(cal.Children, evt.Component)
 	return cal
+}
+
+func allDayUTCRange(e *schemas.Event) (time.Time, time.Time) {
+	su := e.StartAt.UTC()
+	eu := e.EndAt.UTC()
+	isUTCMidnight := func(t time.Time) bool {
+		return t.Hour() == 0 && t.Minute() == 0 && t.Second() == 0 && t.Nanosecond() == 0
+	}
+	if !su.IsZero() && isUTCMidnight(su) && !eu.IsZero() && isUTCMidnight(eu) && eu.After(su) {
+		return su, eu
+	}
+	loc := time.UTC
+	if e.Timezone != "" {
+		if l, err := time.LoadLocation(e.Timezone); err == nil {
+			loc = l
+		}
+	}
+	sy, sm, sd := e.StartAt.In(loc).Date()
+	start := time.Date(sy, sm, sd, 0, 0, 0, 0, time.UTC)
+	if e.EndAt.IsZero() || !e.EndAt.After(e.StartAt) {
+		return start, start.AddDate(0, 0, 1)
+	}
+	el := e.EndAt.In(loc)
+	ey, em, ed := el.Date()
+	end := time.Date(ey, em, ed, 0, 0, 0, 0, time.UTC)
+	if el.Hour() != 0 || el.Minute() != 0 || el.Second() != 0 || el.Nanosecond() != 0 {
+		end = end.AddDate(0, 0, 1)
+	}
+	if !end.After(start) {
+		end = start.AddDate(0, 0, 1)
+	}
+	return start, end
 }
 
 func findVEvent(cal *ical.Calendar) *ical.Component {

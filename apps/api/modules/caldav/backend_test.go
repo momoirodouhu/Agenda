@@ -234,3 +234,56 @@ func TestToCaldavCalendarColorPropFind(t *testing.T) {
 		})
 	}
 }
+
+func TestAllDayUTCRangeAndEventToICS(t *testing.T) {
+	tokyo, _ := time.LoadLocation("Asia/Tokyo")
+	cases := []struct {
+		name      string
+		evt       *schemas.Event
+		wantStart string
+		wantEnd   string
+	}{
+		{
+			name: "canonical UTC midnight",
+			evt: &schemas.Event{
+				UID:      "allday-utc@agenda",
+				Title:    "Holiday",
+				IsAllDay: true,
+				StartAt:  time.Date(2025, 1, 6, 0, 0, 0, 0, time.UTC),
+				EndAt:    time.Date(2025, 1, 7, 0, 0, 0, 0, time.UTC),
+				Timezone: "Asia/Tokyo",
+			},
+			wantStart: "20250106",
+			wantEnd:   "20250107",
+		},
+		{
+			name: "legacy Tokyo bounds",
+			evt: &schemas.Event{
+				UID:      "allday-jst@agenda",
+				Title:    "Legacy Holiday",
+				IsAllDay: true,
+				StartAt:  time.Date(2025, 1, 6, 0, 0, 0, 0, tokyo).UTC(),
+				EndAt:    time.Date(2025, 1, 6, 23, 59, 0, 0, tokyo).UTC(),
+				Timezone: "Asia/Tokyo",
+			},
+			wantStart: "20250106",
+			wantEnd:   "20250107",
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			cal := eventToICS(tc.evt)
+			comp := findVEvent(cal)
+			if comp == nil {
+				t.Fatal("missing VEVENT")
+			}
+			if got := comp.Props.Get("DTSTART").Value; got != tc.wantStart {
+				t.Fatalf("DTSTART = %q, want %q", got, tc.wantStart)
+			}
+			if got := comp.Props.Get("DTEND").Value; got != tc.wantEnd {
+				t.Fatalf("DTEND = %q, want %q", got, tc.wantEnd)
+			}
+		})
+	}
+}

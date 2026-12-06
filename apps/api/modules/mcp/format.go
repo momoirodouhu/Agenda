@@ -24,24 +24,34 @@ func eventZone(e events.EventResponse, fallback *time.Location) *time.Location {
 	return fallback
 }
 
-// when renders an event bound: a date for an all-day event, else RFC 3339
+// when renders an event bound: a UTC date for an all-day event, else RFC 3339
 // in loc.
 func when(t time.Time, allDay bool, loc *time.Location) string {
 	if allDay {
-		return t.In(loc).Format(dateLayout)
+		return t.UTC().Format(dateLayout)
 	}
 	return stamp(t, loc)
 }
 
+// allDayEndDate returns the inclusive last date string of an all-day event
+// whose EndAt is stored as an exclusive UTC midnight date.
+func allDayEndDate(start, end time.Time) string {
+	eu := end.UTC()
+	if eu.Hour() == 0 && eu.Minute() == 0 && eu.Second() == 0 && eu.Nanosecond() == 0 && eu.After(start.UTC()) {
+		eu = eu.AddDate(0, 0, -1)
+	}
+	return eu.Format(dateLayout)
+}
+
 // summarize renders one event of a list in loc.
 func summarize(e events.EventResponse, loc *time.Location, full bool) eventSummary {
-	shown := loc
+	end := when(e.EndAt, e.IsAllDay, loc)
 	if e.IsAllDay {
-		shown = eventZone(e, loc)
+		end = allDayEndDate(e.StartAt, e.EndAt)
 	}
 	s := eventSummary{
 		EventID: e.ID, CalendarID: e.CalendarID, Title: e.Title, AllDay: e.IsAllDay, Location: e.Location,
-		Start: when(e.StartAt, e.IsAllDay, shown), End: when(e.EndAt, e.IsAllDay, shown),
+		Start: when(e.StartAt, e.IsAllDay, loc), End: end,
 	}
 	if e.OccurrenceStart != nil && e.RecurrenceRule != "" {
 		s.OccurrenceStart = stamp(*e.OccurrenceStart, loc)
@@ -69,9 +79,13 @@ func attendeeEmails(list []events.Attendee) []string {
 func fullEvent(e events.EventResponse) eventOutput {
 	loc := eventZone(e, time.UTC)
 	description, cut := mcpkit.Clip(e.Description, detailedDescription)
+	end := when(e.EndAt, e.IsAllDay, loc)
+	if e.IsAllDay {
+		end = allDayEndDate(e.StartAt, e.EndAt)
+	}
 	out := eventOutput{
 		EventID: e.ID, CalendarID: e.CalendarID, Title: e.Title, AllDay: e.IsAllDay, Timezone: loc.String(),
-		Start: when(e.StartAt, e.IsAllDay, loc), End: when(e.EndAt, e.IsAllDay, loc), Status: e.Status,
+		Start: when(e.StartAt, e.IsAllDay, loc), End: end, Status: e.Status,
 		Location: e.Location, Description: description, Truncated: cut, RecurrenceRule: e.RecurrenceRule,
 		ConferenceURL: e.ConferenceURL, Exceptions: len(e.Exceptions),
 	}

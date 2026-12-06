@@ -14,6 +14,7 @@
 		icons
 	} from '@facile/muse';
 	import { resolveFileUrl, type AgendaEvent, type CalendarItem, type CreateEventRequest } from '$lib/backend';
+	import { allDayISOBounds, eventEndDayInclusive, eventStartLocal, toDateStr } from '$lib/all-day';
 	import { buildRule, parseRule, type Recurrence } from '$lib/recurrence';
 	import RecurrenceField from '$lib/components/RecurrenceField.svelte';
 	import { t } from '$lib/i18n/index.svelte';
@@ -67,7 +68,9 @@
 	}
 
 	function defaultStart(): string {
-		if (event) return toLocalInput(new Date(event.start_at));
+		if (event) {
+			return event.is_all_day ? `${toDateStr(eventStartLocal(event))}T09:00` : toLocalInput(new Date(event.start_at));
+		}
 		if (initialStart) return initialStart;
 		if (initialDate) return `${initialDate}T09:00`;
 		const d = new Date();
@@ -76,7 +79,9 @@
 	}
 
 	function defaultEnd(): string {
-		if (event) return toLocalInput(new Date(event.end_at));
+		if (event) {
+			return event.is_all_day ? `${toDateStr(eventEndDayInclusive(event))}T10:00` : toLocalInput(new Date(event.end_at));
+		}
 		if (initialEnd) return initialEnd;
 		if (initialDate) return `${initialDate}T10:00`;
 		const d = new Date();
@@ -195,11 +200,12 @@
 			error = t('event.calendarInvalid');
 			return;
 		}
-		const startISO = `${startDateStr}T${isAllDay ? '00:00' : (startTimeStr || '00:00')}`;
-		const endISO = `${endDateStr}T${isAllDay ? '23:59' : (endTimeStr || '00:00')}`;
+		const bounds = isAllDay
+			? allDayISOBounds(startDateStr, endDateStr < startDateStr ? startDateStr : endDateStr)
+			: null;
 		if (!isAllDay) {
-			const s = new Date(startISO);
-			const e = new Date(endISO);
+			const s = new Date(`${startDateStr}T${startTimeStr || '00:00'}`);
+			const e = new Date(`${endDateStr}T${endTimeStr || '00:00'}`);
 			if (!isNaN(s.getTime()) && !isNaN(e.getTime()) && e <= s) {
 				error = t('event.endBeforeStart');
 				return;
@@ -212,8 +218,8 @@
 				title: title.trim(),
 				description: description || undefined,
 				location: location || undefined,
-				start_at: new Date(startISO).toISOString(),
-				end_at: new Date(endISO).toISOString(),
+				start_at: bounds ? bounds.start_at : new Date(`${startDateStr}T${startTimeStr || '00:00'}`).toISOString(),
+				end_at: bounds ? bounds.end_at : new Date(`${endDateStr}T${endTimeStr || '00:00'}`).toISOString(),
 				is_all_day: isAllDay,
 				recurrence_rule: buildRule(recurrence, startDate, isAllDay),
 				timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,

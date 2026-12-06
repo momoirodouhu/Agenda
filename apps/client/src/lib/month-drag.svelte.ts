@@ -27,8 +27,11 @@ function dayNumber(day: string): number {
 	return Math.round(Date.UTC(y, m - 1, d) / 86400000);
 }
 
-function shiftDays(iso: string, days: number): Date {
+function shiftDays(iso: string, days: number, isAllDay: boolean): Date {
 	const d = new Date(iso);
+	if (isAllDay) {
+		return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + days, 0, 0, 0, 0));
+	}
 	return new Date(d.getFullYear(), d.getMonth(), d.getDate() + days, d.getHours(), d.getMinutes(), 0, 0);
 }
 
@@ -98,7 +101,11 @@ export class MonthDrag {
 		this.swallowClick();
 		if (!target || target === g.grabDay) return;
 		const delta = dayNumber(target) - dayNumber(g.grabDay);
-		this.options.onChange(g.event, shiftDays(g.event.start_at, delta), shiftDays(g.event.end_at, delta));
+		this.options.onChange(
+			g.event,
+			shiftDays(g.event.start_at, delta, g.event.is_all_day),
+			shiftDays(g.event.end_at, delta, g.event.is_all_day)
+		);
 	};
 
 	private cancel = () => {

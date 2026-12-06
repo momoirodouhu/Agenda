@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { EmptyState, icons } from '@facile/muse';
 	import type { AgendaEvent, CalendarItem } from '$lib/backend';
+	import { eventStartLocal, toDateStr } from '$lib/all-day';
 	import { calendarColor } from '$lib/calendar-colors';
 	import { describeRule, eventKey } from '$lib/recurrence';
 	import EventAvatar from '$lib/components/EventAvatar.svelte';
@@ -25,27 +26,23 @@
 		return calendarColor(calendars, calendarId);
 	}
 
-	function formatDay(dateStr: string): string {
-		return formatDate(dateStr, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-	}
-
-	function dayKey(dateStr: string): string {
-		return dateStr.slice(0, 10);
+	function formatDay(date: Date | string): string {
+		return formatDate(date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 	}
 
 	const grouped = $derived(() => {
 		const sorted = [...events].sort(
-			(a, b) => new Date(a.start_at).getTime() - new Date(b.start_at).getTime()
+			(a, b) => eventStartLocal(a).getTime() - eventStartLocal(b).getTime()
 		);
 		const map = new Map<string, AgendaEvent[]>();
 		for (const ev of sorted) {
-			const key = dayKey(ev.start_at);
+			const key = toDateStr(eventStartLocal(ev));
 			if (!map.has(key)) map.set(key, []);
 			map.get(key)!.push(ev);
 		}
 		return Array.from(map.entries()).map(([key, evs]) => ({
 			key,
-			date: evs[0].start_at,
+			date: eventStartLocal(evs[0]),
 			events: evs
 		}));
 	});
@@ -105,7 +102,7 @@
 								{#if event.recurrence_rule}
 									<p class="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
 										<iconify-icon icon="solar:repeat-linear" width="12" height="12" class="block size-3 shrink-0"></iconify-icon>
-										<span class="truncate">{describeRule(event.recurrence_rule, new Date(event.start_at))}</span>
+										<span class="truncate">{describeRule(event.recurrence_rule, eventStartLocal(event))}</span>
 									</p>
 								{/if}
 							</div>

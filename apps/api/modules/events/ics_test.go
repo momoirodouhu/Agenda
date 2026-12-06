@@ -138,3 +138,51 @@ func TestRenderWritesAndClearsColorInRawICS(t *testing.T) {
 		t.Fatalf("RawICS still has COLOR after clearing:\n%s", evt.RawICS)
 	}
 }
+
+func TestNormalizeAllDayBoundsAndBuildRawICS(t *testing.T) {
+	tokyo, _ := time.LoadLocation("Asia/Tokyo")
+	ny, _ := time.LoadLocation("America/New_York")
+
+	// Canonical UTC-midnight stays untouched regardless of creator timezone.
+	s, e := normalizeAllDayBounds(
+		time.Date(2025, 1, 6, 0, 0, 0, 0, time.UTC),
+		time.Date(2025, 1, 7, 0, 0, 0, 0, time.UTC),
+		"America/New_York",
+	)
+	if !s.Equal(time.Date(2025, 1, 6, 0, 0, 0, 0, time.UTC)) || !e.Equal(time.Date(2025, 1, 7, 0, 0, 0, 0, time.UTC)) {
+		t.Fatalf("canonical shifted: %s .. %s", s, e)
+	}
+
+	// Legacy JST 00:00..23:59 normalizes to Jan 6..Jan 7 UTC.
+	s, e = normalizeAllDayBounds(
+		time.Date(2025, 1, 6, 0, 0, 0, 0, tokyo).UTC(),
+		time.Date(2025, 1, 6, 23, 59, 0, 0, tokyo).UTC(),
+		"Asia/Tokyo",
+	)
+	if !s.Equal(time.Date(2025, 1, 6, 0, 0, 0, 0, time.UTC)) || !e.Equal(time.Date(2025, 1, 7, 0, 0, 0, 0, time.UTC)) {
+		t.Fatalf("legacy JST: %s .. %s", s, e)
+	}
+
+	// Legacy NY multi-day normalizes to Jan 6..Jan 9 UTC.
+	s, e = normalizeAllDayBounds(
+		time.Date(2025, 1, 6, 0, 0, 0, 0, ny).UTC(),
+		time.Date(2025, 1, 8, 23, 59, 0, 0, ny).UTC(),
+		"America/New_York",
+	)
+	if !s.Equal(time.Date(2025, 1, 6, 0, 0, 0, 0, time.UTC)) || !e.Equal(time.Date(2025, 1, 9, 0, 0, 0, 0, time.UTC)) {
+		t.Fatalf("legacy NY multi-day: %s .. %s", s, e)
+	}
+
+	raw := buildRawICS(&schemas.Event{
+		UID:      "allday@agenda",
+		Title:    "Holiday",
+		IsAllDay: true,
+		StartAt:  time.Date(2025, 1, 6, 0, 0, 0, 0, tokyo).UTC(),
+		EndAt:    time.Date(2025, 1, 6, 23, 59, 0, 0, tokyo).UTC(),
+		Timezone: "Asia/Tokyo",
+		Status:   "confirmed",
+	}, tokyo)
+	if !strings.Contains(raw, "DTSTART;VALUE=DATE:20250106\r\n") || !strings.Contains(raw, "DTEND;VALUE=DATE:20250107\r\n") {
+		t.Fatalf("unexpected all-day ICS:\n%s", raw)
+	}
+}

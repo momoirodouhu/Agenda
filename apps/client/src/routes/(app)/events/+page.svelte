@@ -3,6 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { EmptyState, Spinner, icons } from '@facile/muse';
 	import { backend, type AgendaEvent, type CalendarItem } from '$lib/backend';
+	import { eventStartLocal } from '$lib/all-day';
 	import { visibleCalendars } from '$lib/calendar-filter.svelte';
 	import { eventKey } from '$lib/recurrence';
 	import EventAvatar from '$lib/components/EventAvatar.svelte';
@@ -37,8 +38,8 @@
 		loading = false;
 	});
 
-	function formatDay(iso: string) {
-		return formatDate(iso, { weekday: 'short', day: 'numeric', month: 'short' });
+	function formatDay(date: Date | string) {
+		return formatDate(date, { weekday: 'short', day: 'numeric', month: 'short' });
 	}
 </script>
 
@@ -80,7 +81,7 @@
 						<div class="min-w-0 flex-1">
 							<p class="truncate text-sm font-medium text-foreground">{event.title || t('common.untitled')}</p>
 							<div class="mt-0.5 flex items-center gap-2 text-xs text-muted-foreground">
-								<span>{formatDay(event.start_at)}</span>
+								<span>{formatDay(eventStartLocal(event))}</span>
 								{#if !event.is_all_day}
 									<span>{formatTime(event.start_at)} — {formatTime(event.end_at)}</span>
 								{:else}

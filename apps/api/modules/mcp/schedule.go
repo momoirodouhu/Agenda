@@ -5,9 +5,8 @@ import (
 	"time"
 )
 
-// lastMinute is where an all-day event ends on its last day, as the web
-// client stores it.
-const lastMinute = 23*time.Hour + 59*time.Minute
+// allDaySpan is one day (exclusive end) for an all-day event.
+const allDaySpan = 24 * time.Hour
 
 // errEndBeforeStart is the refusal for an end that is not after the start.
 var errEndBeforeStart = errors.New("end must be after start")
@@ -18,17 +17,24 @@ func dayOf(t time.Time, loc *time.Location) time.Time {
 	return time.Date(y, m, d, 0, 0, 0, 0, loc)
 }
 
+// utcDayOf returns midnight UTC of t's calendar date in loc.
+func utcDayOf(t time.Time, loc *time.Location) time.Time {
+	y, m, d := t.In(loc).Date()
+	return time.Date(y, m, d, 0, 0, 0, 0, time.UTC)
+}
+
 // bounds are an event's start, end and all-day flag.
 type bounds struct {
 	start, end time.Time
 	allDay     bool
 }
 
-// endOf reads an end: for an all-day event, 23:59 of the date given.
+// endOf reads an end: for an all-day event, the exclusive midnight UTC after
+// the inclusive date given.
 func endOf(value string, allDay bool, loc *time.Location) (time.Time, error) {
 	t, _, err := parseWhen(value, loc)
 	if allDay {
-		t = dayOf(t, loc).Add(lastMinute)
+		t = utcDayOf(t, loc).AddDate(0, 0, 1)
 	}
 	return t, err
 }
@@ -40,7 +46,7 @@ func lengthFor(old bounds, allDay bool) time.Duration {
 	case allDay == old.allDay:
 		return old.end.Sub(old.start)
 	case allDay:
-		return lastMinute
+		return allDaySpan
 	default:
 		return time.Hour
 	}
@@ -74,8 +80,8 @@ func reschedule(in updateInput, old bounds, loc *time.Location) (bounds, error) 
 		}
 		next.start = t
 	}
-	if next.allDay {
-		next.start = dayOf(next.start, loc)
+	if next.allDay && (in.Start != nil || !old.allDay) {
+		next.start = utcDayOf(next.start, loc)
 	}
 	length := lengthFor(old, next.allDay)
 	if old.start.IsZero() {

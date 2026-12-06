@@ -6,6 +6,7 @@
 		startOfWeek
 	} from '@internationalized/date';
 	import type { AgendaEvent, CalendarItem } from '$lib/backend';
+	import { eventEndDayInclusive, eventOverlapsDayBounds, eventStartLocal } from '$lib/all-day';
 	import { eventKey } from '$lib/recurrence';
 	import EventAvatar from '$lib/components/EventAvatar.svelte';
 	import { calendarColor, inkOn } from '$lib/calendar-colors';
@@ -80,7 +81,7 @@
 	}
 
 	function isMultiDay(event: AgendaEvent): boolean {
-		return toDayStart(new Date(event.start_at)) !== toDayStart(new Date(event.end_at));
+		return toDayStart(eventStartLocal(event)) !== toDayStart(eventEndDayInclusive(event));
 	}
 
 	function isSpanning(event: AgendaEvent): boolean {
@@ -88,11 +89,7 @@
 	}
 
 	function eventOverlapsDay(event: AgendaEvent, cell: CalendarDate): boolean {
-		const start = new Date(event.start_at).getTime();
-		const end = new Date(event.end_at).getTime();
-		const dayStart = cellDayStart(cell);
-		const dayEnd = dayStart + 86400000;
-		return start < dayEnd && end > dayStart;
+		return eventOverlapsDayBounds(event, cellDayStart(cell));
 	}
 
 	const allDaySegments = $derived(() => {
@@ -111,8 +108,8 @@
 			}
 			if (startCol === -1) continue;
 
-			const eStartDay = toDayStart(new Date(event.start_at));
-			const eEndDay = toDayStart(new Date(event.end_at));
+			const eStartDay = toDayStart(eventStartLocal(event));
+			const eEndDay = toDayStart(eventEndDayInclusive(event));
 			const weekStartDay = cellDayStart(days[0]);
 			const weekEndDay = cellDayStart(days[6]);
 

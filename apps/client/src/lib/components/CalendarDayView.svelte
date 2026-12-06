@@ -2,6 +2,7 @@
 	import { type CalendarDate, today, getLocalTimeZone } from '@internationalized/date';
 	import { Badge } from '@facile/muse';
 	import type { AgendaEvent, CalendarItem } from '$lib/backend';
+	import { eventEndDayInclusive, eventOverlapsDayBounds, eventStartLocal } from '$lib/all-day';
 	import { eventKey } from '$lib/recurrence';
 	import EventAvatar from '$lib/components/EventAvatar.svelte';
 	import { calendarColor, inkOn } from '$lib/calendar-colors';
@@ -50,19 +51,16 @@
 	}
 
 	function isMultiDay(event: AgendaEvent): boolean {
-		const s = new Date(event.start_at);
-		const e = new Date(event.end_at);
+		const s = eventStartLocal(event);
+		const e = eventEndDayInclusive(event);
 		return new Date(s.getFullYear(), s.getMonth(), s.getDate()).getTime() !==
 			new Date(e.getFullYear(), e.getMonth(), e.getDate()).getTime();
 	}
 
 	function eventOverlapsDay(event: AgendaEvent, cell: CalendarDate): boolean {
-		const start = new Date(event.start_at).getTime();
-		const end = new Date(event.end_at).getTime();
 		const d = cell.toDate(tz);
 		const dayStart = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-		const dayEnd = dayStart + 86400000;
-		return start < dayEnd && end > dayStart;
+		return eventOverlapsDayBounds(event, dayStart);
 	}
 
 	const todayDate = $derived(today(tz));
