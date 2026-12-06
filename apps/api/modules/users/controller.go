@@ -107,23 +107,28 @@ func normalizeProfile(req *UpdateRequest) (*string, *string, error) {
 	return name, email, nil
 }
 
-func (controller *Controller) getApiToken(context context.Context) (*ApiTokenStatusResponse, error) {
+func (controller *Controller) listApiTokens(context context.Context) (*ApiTokensResponse, error) {
 	identity, ok := kit.FromContext(context)
 	if !ok {
 		return nil, errors.Unauthorized("missing auth")
 	}
-	record, err := controller.service.getApiToken(context, strconv.FormatInt(identity.UserID, 10))
+	records, err := controller.service.listApiTokens(context, strconv.FormatInt(identity.UserID, 10))
 	if err != nil {
 		return nil, err
 	}
-	if record == nil {
-		return &ApiTokenStatusResponse{HasToken: false}, nil
+	tokens := make([]ApiToken, 0, len(records))
+	for _, record := range records {
+		item := ApiToken{
+			ID:        strconv.FormatInt(record.ID, 10),
+			Name:      record.Label,
+			CreatedAt: record.CreatedAt.UTC().Format(time.RFC3339),
+		}
+		if !record.LastUsedAt.IsZero() {
+			item.LastUsedAt = record.LastUsedAt.UTC().Format(time.RFC3339)
+		}
+		tokens = append(tokens, item)
 	}
-	return &ApiTokenStatusResponse{
-		HasToken:  true,
-		Name:      record.Label,
-		CreatedAt: record.CreatedAt.UTC().Format(time.RFC3339),
-	}, nil
+	return &ApiTokensResponse{Tokens: tokens}, nil
 }
 
 func (controller *Controller) createApiToken(context context.Context, req *CreateApiTokenRequest) (*ApiTokenResponse, error) {
@@ -140,16 +145,17 @@ func (controller *Controller) createApiToken(context context.Context, req *Creat
 		return nil, err
 	}
 	return &ApiTokenResponse{
+		ID:        strconv.FormatInt(record.ID, 10),
 		Token:     rawToken,
 		Name:      record.Label,
 		CreatedAt: record.CreatedAt.UTC().Format(time.RFC3339),
 	}, nil
 }
 
-func (controller *Controller) deleteApiToken(context context.Context) error {
+func (controller *Controller) deleteApiToken(context context.Context, tokenID string) error {
 	identity, ok := kit.FromContext(context)
 	if !ok {
 		return errors.Unauthorized("missing auth")
 	}
-	return controller.service.deleteApiToken(context, strconv.FormatInt(identity.UserID, 10))
+	return controller.service.deleteApiToken(context, strconv.FormatInt(identity.UserID, 10), tokenID)
 }

@@ -27,19 +27,25 @@ type UpdateRequest struct {
 	Email *string `json:"email"`
 }
 
+// ApiToken is the public metadata of an issued API token (never the secret).
+type ApiToken struct {
+	ID         string `json:"id"`
+	Name       string `json:"name"`
+	CreatedAt  string `json:"created_at"`
+	LastUsedAt string `json:"last_used_at,omitempty"`
+}
+
+// ApiTokensResponse lists the caller's active API tokens.
+type ApiTokensResponse struct {
+	Tokens []ApiToken `json:"tokens"`
+}
+
 // ApiTokenResponse carries a freshly issued API token, shown only once.
 type ApiTokenResponse struct {
+	ID        string `json:"id"`
 	Token     string `json:"token"`
 	Name      string `json:"name"`
 	CreatedAt string `json:"created_at"`
-}
-
-// ApiTokenStatusResponse reports whether a token exists and, if so, its name
-// and creation time.
-type ApiTokenStatusResponse struct {
-	HasToken  bool   `json:"has_token"`
-	Name      string `json:"name,omitempty"`
-	CreatedAt string `json:"created_at,omitempty"`
 }
 
 // CreateApiTokenRequest names a new API token.

@@ -95,13 +95,19 @@ export type CreateEventRequest = {
 	timezone?: string;
 };
 
-export type ApiTokenStatus = {
-	has_token: boolean;
-	name?: string;
-	created_at?: string;
+export type ApiToken = {
+	id: string;
+	name: string;
+	created_at: string;
+	last_used_at?: string;
+};
+
+export type ApiTokensResponse = {
+	tokens: ApiToken[];
 };
 
 export type ApiTokenCreated = {
+	id: string;
 	token: string;
 	name: string;
 	created_at: string;
@@ -238,16 +244,18 @@ export const backend = {
 		return apiFetch<{ ok: boolean }>(`/events/${eventId}/`, { method: 'DELETE' });
 	},
 
-	getApiToken() {
-		return apiFetch<ApiTokenStatus>('/users/me/api-token');
+	listApiTokens() {
+		return apiFetch<ApiTokensResponse>('/users/me/api-tokens');
 	},
 	createApiToken(name: string) {
-		return apiFetch<ApiTokenCreated>('/users/me/api-token', {
+		return apiFetch<ApiTokenCreated>('/users/me/api-tokens', {
 			method: 'POST',
 			body: JSON.stringify({ name })
 		});
 	},
-	deleteApiToken() {
-		return apiFetch<{ deleted: boolean }>('/users/me/api-token', { method: 'DELETE' });
-	},
+	deleteApiToken(id: string) {
+		return apiFetch<{ deleted: boolean }>(`/users/me/api-tokens/${encodeURIComponent(id)}`, {
+			method: 'DELETE'
+		});
+	}
 };

@@ -64,9 +64,9 @@ All routes require authentication.
 | GET | `/api/users/me` | — | `{"user":User}` |
 | GET | `/api/users/{id}` | — | `{"user":User}` |
 | PATCH | `/api/users/me` | any of `name`, `email` | `{"user":User}` |
-| GET | `/api/users/me/api-token` | — | `{"has_token", "name"?, "created_at"?}` |
-| POST | `/api/users/me/api-token` | `{"name"}` | 201 `{"token","name","created_at"}` — the only time the token is returned |
-| DELETE | `/api/users/me/api-token` | — | `{"deleted":true}` |
+| GET | `/api/users/me/api-tokens` | — | `{"tokens":[{"id","name","created_at","last_used_at"?}]}` |
+| POST | `/api/users/me/api-tokens` | `{"name"}` | 201 `{"id","token","name","created_at"}` — the only time the token is returned |
+| DELETE | `/api/users/me/api-tokens/{id}` | — | `{"deleted":true}` |
 
 `User` is `{id, email, name, avatar_url, avatar_source, locale, created_at}`. `locale` is
 `fr`, `en`, `es` or `de`, taken from the person's OIDC profile at each sign-in. `avatar_source` is

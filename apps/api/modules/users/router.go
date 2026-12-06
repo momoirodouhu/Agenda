@@ -46,8 +46,8 @@ func RegisterRoutes(router chi.Router, service *Service, authService *auth.Servi
 			httpjson.WriteJSON(w, http.StatusOK, resp)
 		})
 
-		router.With(authService.RequireAuth).Get("/me/api-token", func(w http.ResponseWriter, request *http.Request) {
-			resp, err := service.controller.getApiToken(request.Context())
+		router.With(authService.RequireAuth).Get("/me/api-tokens", func(w http.ResponseWriter, request *http.Request) {
+			resp, err := service.controller.listApiTokens(request.Context())
 			if err != nil {
 				httpjson.WriteError(w, err)
 				return
@@ -55,7 +55,7 @@ func RegisterRoutes(router chi.Router, service *Service, authService *auth.Servi
 			httpjson.WriteJSON(w, http.StatusOK, resp)
 		})
 
-		router.With(authService.RequireAuth).Post("/me/api-token", func(w http.ResponseWriter, request *http.Request) {
+		router.With(authService.RequireAuth).Post("/me/api-tokens", func(w http.ResponseWriter, request *http.Request) {
 			var req CreateApiTokenRequest
 			if err := httpjson.DecodeJSON(w, request, &req); err != nil {
 				httpjson.WriteError(w, err)
@@ -69,12 +69,12 @@ func RegisterRoutes(router chi.Router, service *Service, authService *auth.Servi
 			httpjson.WriteJSON(w, http.StatusCreated, resp)
 		})
 
-		router.With(authService.RequireAuth).Delete("/me/api-token", func(w http.ResponseWriter, request *http.Request) {
-			if err := service.controller.deleteApiToken(request.Context()); err != nil {
+		router.With(authService.RequireAuth).Delete("/me/api-tokens/{id}", func(w http.ResponseWriter, request *http.Request) {
+			if err := service.controller.deleteApiToken(request.Context(), chi.URLParam(request, "id")); err != nil {
 				httpjson.WriteError(w, err)
 				return
 			}
-			httpjson.WriteJSON(w, http.StatusOK, map[string]bool{"deleted": true})
+			httpjson.WriteJSON(w, http.StatusOK, DeletedResponse{Deleted: true})
 		})
 
 		router.With(authService.RequireAuth).Get("/{id}", func(w http.ResponseWriter, request *http.Request) {

@@ -1,35 +1,35 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { TokensSection, type TokenDraft, type TokenItem, toast } from '@facile/muse';
-	import { backend, type ApiTokenStatus } from '$lib/backend';
+	import { backend, type ApiToken } from '$lib/backend';
 	import { t } from '$lib/i18n/index.svelte';
 
-	let apiToken = $state<ApiTokenStatus | null>(null);
+	let tokens = $state<TokenItem[]>([]);
 
-	const tokens = $derived<TokenItem[]>(
-		apiToken?.has_token ? [{ id: 'caldav', name: apiToken.name ?? 'Token' }] : []
-	);
+	function toTokenItem(token: ApiToken): TokenItem {
+		return { id: token.id, name: token.name || 'Token' };
+	}
 
 	onMount(async () => {
 		try {
-			apiToken = await backend.getApiToken();
+			const res = await backend.listApiTokens();
+			tokens = res.tokens.map(toTokenItem);
 		} catch {
-			apiToken = null;
+			tokens = [];
 		}
 	});
 
 	async function createToken(draft: Omit<TokenDraft, 'days'>) {
-		const wasReplacing = Boolean(apiToken?.has_token);
 		const created = await backend.createApiToken(draft.name || 'CalDAV');
-		apiToken = { has_token: true, name: created.name, created_at: created.created_at };
-		toast.success(wasReplacing ? t('api.toastReplaced') : t('api.toastGenerated'));
+		tokens = [...tokens, { id: created.id, name: created.name || 'Token' }];
+		toast.success(t('api.toastGenerated'));
 		return created.token;
 	}
 
-	async function revokeToken() {
+	async function revokeToken(token: TokenItem) {
 		try {
-			await backend.deleteApiToken();
-			apiToken = { has_token: false };
+			await backend.deleteApiToken(token.id);
+			tokens = tokens.filter((item) => item.id !== token.id);
 			toast.success(t('api.toastRevoked'));
 		} catch (error: unknown) {
 			toast.danger(error instanceof Error ? error.message : t('common.error'));

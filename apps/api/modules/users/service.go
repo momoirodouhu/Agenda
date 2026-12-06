@@ -118,15 +118,11 @@ func mapUser(record schemas.User) *User {
 	}
 }
 
-// createApiToken replaces the caller's token, keeping this app's rule that a
-// user holds at most one.
+// createApiToken issues a new labelled API token for the caller.
 func (service *Service) createApiToken(ctx context.Context, userID string, name string) (string, *porte.Session, error) {
 	id, err := strconv.ParseInt(userID, 10, 64)
 	if err != nil {
 		return "", nil, errors.Internal("failed to parse user id", err)
-	}
-	if err := service.deleteApiToken(ctx, userID); err != nil {
-		return "", nil, err
 	}
 
 	rawToken, issued, err := service.tokens.Issue(ctx, id, name)
@@ -136,12 +132,12 @@ func (service *Service) createApiToken(ctx context.Context, userID string, name 
 	return rawToken, &issued, nil
 }
 
-// getApiToken returns the caller's labelled session, or nil.
+// listApiTokens returns the caller's labelled sessions.
 //
 // Only labelled sessions are considered: the unlabelled ones are browser
 // logins, and listing those here would show somebody their own laptop as an
 // API token and offer to revoke it.
-func (service *Service) getApiToken(ctx context.Context, userID string) (*porte.Session, error) {
+func (service *Service) listApiTokens(ctx context.Context, userID string) ([]porte.Session, error) {
 	id, err := strconv.ParseInt(userID, 10, 64)
 	if err != nil {
 		return nil, errors.Internal("failed to parse user id", err)
@@ -150,31 +146,44 @@ func (service *Service) getApiToken(ctx context.Context, userID string) (*porte.
 	if err != nil {
 		return nil, errors.Internal("failed to read api tokens", err)
 	}
+	tokens := make([]porte.Session, 0)
 	for _, candidate := range sessions {
 		if candidate.Label != "" {
-			return &candidate, nil
+			tokens = append(tokens, candidate)
 		}
 	}
-	return nil, nil
+	return tokens, nil
 }
 
-func (service *Service) deleteApiToken(ctx context.Context, userID string) error {
+func (service *Service) deleteApiToken(ctx context.Context, userID string, tokenID string) error {
 	id, err := strconv.ParseInt(userID, 10, 64)
 	if err != nil {
 		return errors.Internal("failed to parse user id", err)
+	}
+	sessionID, err := strconv.ParseInt(tokenID, 10, 64)
+	if err != nil || sessionID <= 0 {
+		return errors.Invalid("invalid api token id")
 	}
 	manager := service.tokens.Sessions()
 	sessions, err := manager.List(ctx, id)
 	if err != nil {
 		return errors.Internal("failed to read api tokens", err)
 	}
+	found := false
 	for _, candidate := range sessions {
-		if candidate.Label == "" {
-			continue
+		if candidate.ID == sessionID && candidate.Label != "" {
+			found = true
+			break
 		}
-		if err := manager.Revoke(ctx, id, candidate.ID); err != nil {
-			return errors.Internal("failed to revoke the api token", err)
+	}
+	if !found {
+		return errors.NotFound("api token not found")
+	}
+	if err := manager.Revoke(ctx, id, sessionID); err != nil {
+		if stderrors.Is(err, porte.ErrNotFound) {
+			return errors.NotFound("api token not found")
 		}
+		return errors.Internal("failed to revoke the api token", err)
 	}
 	return nil
 }

@@ -48,10 +48,10 @@ export const settingsApi = {
 	'api.colAction': ['Action', 'Action', 'Acción', 'Aktion'],
 	'api.token': ['API token', 'Token API', 'Token de API', 'API-Token'],
 	'api.tokenText': [
-		'A machine credential for CalDAV clients and HTTP calls. Agenda keeps one per account.',
-		'Un identifiant machine pour les clients CalDAV et les appels HTTP. Agenda en garde un seul par compte.',
-		'Una credencial de máquina para clientes CalDAV y llamadas HTTP. Agenda guarda una por cuenta.',
-		'Eine Maschinenkennung für CalDAV-Clients und HTTP-Aufrufe. Agenda behält eines pro Konto.'
+		'Machine credentials for CalDAV clients and HTTP calls. You can issue as many as you need and revoke them individually.',
+		'Identifiants machine pour les clients CalDAV et les appels HTTP. Vous pouvez en créer autant que nécessaire et les révoquer individuellement.',
+		'Credenciales de máquina para clientes CalDAV y llamadas HTTP. Puedes emitir tantas como necesites y revocarlas individualmente.',
+		'Maschinenkennungen für CalDAV-Clients und HTTP-Aufrufe. Du kannst beliebig viele erstellen und sie einzeln widerrufen.'
 	],
 	'api.instructions': [
 		'Instructions per client',
@@ -128,7 +128,6 @@ export const settingsApi = {
 		'Nombre de usuario: tu correo',
 		'Benutzername: deine E-Mail'
 	],
-	'api.toastReplaced': ['Token replaced.', 'Token remplacé.', 'Token reemplazado.', 'Token ersetzt.'],
 	'api.toastGenerated': ['Token generated.', 'Token généré.', 'Token generado.', 'Token erzeugt.'],
 	'api.toastRevoked': ['Token revoked.', 'Token révoqué.', 'Token revocado.', 'Token widerrufen.'],
 } satisfies Record<string, Row>;
