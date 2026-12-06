@@ -1,9 +1,9 @@
 package auth
 
 import (
-	documentation "github.com/FacileStudio/Agenda/apps/api/internal/documentation"
 	"github.com/FacileStudio/porte"
 	"github.com/FacileStudio/porte/kit"
+	documentation "github.com/momoirodouhu/Agenda/apps/api/internal/documentation"
 )
 
 var Documentation = documentation.Module{
@@ -14,7 +14,7 @@ var Documentation = documentation.Module{
 			Method:       "GET",
 			Path:         "/auth/config",
 			Summary:      "Return the auth configuration",
-			Description:  "Reports which sign-in methods this deployment offers, so the client can render the sign-in screen. Sign-in is always through Registre.",
+			Description:  "Reports which sign-in methods this deployment offers, so the client can render the sign-in screen. Sign-in is always through OIDC.",
 			ResponseBody: porte.ConfigResponse{},
 			Errors: []documentation.Error{
 				{Status: 500, Code: "internal", Description: "Unexpected server error."},

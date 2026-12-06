@@ -15,8 +15,8 @@ import (
 )
 
 var queryModels = []any{
-	&User{}, &AppSetting{}, &Space{}, &SpaceMember{}, &Calendar{}, &CalendarMember{},
-	&Event{}, &ExternalVersion{}, &EventAttendee{}, &ForfaitState{}, &Activity{},
+	&User{}, &AppSetting{}, &Calendar{}, &CalendarMember{},
+	&Event{}, &EventAttendee{},
 }
 
 var timeType = reflect.TypeFor[time.Time]()

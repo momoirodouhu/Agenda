@@ -1,6 +1,6 @@
 # Agenda — Deployment
 
-How the image is built, what Compose declares, and how Agenda is routed on la ruche.
+How the image is built, what Compose declares, and how Agenda is routed.
 
 ## The image
 
@@ -67,11 +67,11 @@ One hostname, one service, two routers — plain HTTP redirecting to HTTPS:
 ```yaml
 traefik.enable: "true"
 traefik.docker.network: dokploy-network
-traefik.http.routers.agenda-web.rule: "Host(`agenda.facile.studio`)"
+traefik.http.routers.agenda-web.rule: "Host(`agenda.example.com`)"
 traefik.http.routers.agenda-web.entrypoints: web
 traefik.http.routers.agenda-web.middlewares: redirect-to-https@file
 traefik.http.routers.agenda-web.service: agenda-svc
-traefik.http.routers.agenda-secure.rule: "Host(`agenda.facile.studio`)"
+traefik.http.routers.agenda-secure.rule: "Host(`agenda.example.com`)"
 traefik.http.routers.agenda-secure.entrypoints: websecure
 traefik.http.routers.agenda-secure.tls.certresolver: letsencrypt
 traefik.http.routers.agenda-secure.service: agenda-svc
@@ -95,42 +95,10 @@ configuration is fine, but a middleware that filters methods would silently brea
 `X-Forwarded-Proto: https` matters twice: it is what makes the session cookie `Secure` and
 what triggers the HSTS header. A proxy that drops it downgrades both.
 
-## Deploying to la ruche
-
-Agenda runs on la ruche behind the Dokploy panel at `gare.facile.studio`. Prefer the
-`dokploy` CLI over SSH plus `docker`:
-
-```sh
-dokploy compose --help
-```
-
-Environment values are not committed. **Casier is the source of truth** — the `prod`
-environment of the `agenda` project mirrors exactly what the compose service receives, and
-that environment is protected, so only an owner or admin can write to it:
-
-```sh
-casier secrets list -p agenda -e prod
-casier push dokploy -p agenda -e prod Jlzb04bePzCOydtIa301c
-```
-
-`casier push dokploy` replaces the compose's environment wholesale with what Casier holds,
-so edit Casier and push — do not edit the panel and let the two drift. It needs `DOKPLOY_URL`
-and `DOKPLOY_API_KEY`. At minimum the set carries `DB_USER` and `DB_PASSWORD`, plus
-`ENCRYPTION_KEY` if you want OIDC tokens encrypted at rest.
-
-### Log shipping
-
-`JOURNAL_URL` and `JOURNAL_TOKEN` wire the slog handler to
-[Journal](https://journal.facile.studio); logs ship only when both are set. On la ruche the
-internal URL is `http://journal-api:4010/api` — **the `/api` suffix is load-bearing.** The
-SDK appends `/ingest`, and Journal moved its routes under `/api`, so the suffixless form
-that several apps shipped for a while posted into a 404 and dropped every line silently.
-
 ## Migrations
 
 There is no migration step to run. The binary applies the pending files under
-`apps/api/migrations/` at every boot, holding a Postgres advisory lock, then runs the
-idempotent data steps in `schemas.Reconcile`. A failure aborts startup and the container
+`apps/api/migrations/` at every boot, holding a Postgres advisory lock. A failure aborts startup and the container
 exits 1, which Dokploy surfaces as a failed deploy.
 
 A database built before v0.17.0 (Agenda's tables, no `goose_db_version`) is stamped at the
@@ -141,9 +109,6 @@ running it, then the later migrations run. The image answers the subcommands wit
 docker run --rm -e DATABASE_URL=... <image> migrate status
 docker run --rm -e DATABASE_URL=... <image> migrate up
 ```
-
-`crypto.MigrateOIDCTokens` runs right after, but only when `ENCRYPTION_KEY` is set. It is
-best-effort: a failure logs a warning and startup continues.
 
 ## Verifying a deploy
 
@@ -159,9 +124,8 @@ a 404 — that is what a missing or misplaced `CLIENT_DIR` looks like. For CalDA
 | Volume | Mounted at | Holds |
 |---|---|---|
 | `postgres_data` | `/var/lib/postgresql/data` | The database |
-| `agenda_data` | `/app/data` | Avatars uploaded before pictures moved to Registre, under `/app/data/avatars` |
+| `agenda_data` | `/app/data` | Legacy uploaded avatars under `/app/data/avatars` |
 
-SSO pictures are not files here: `users.oidc_picture_url` holds Registre's
-`<issuer>/avatars/<subject>` URL and the browser loads it from Registre. Agenda no longer
-accepts uploads, so `agenda_data` only keeps the old uploads of password accounts;
-losing it loses those.
+SSO pictures are not stored locally: `users.oidc_picture_url` holds the URL from the OIDC
+`picture` claim and the browser loads it directly. Agenda no longer accepts uploads, so
+`agenda_data` only keeps legacy uploads.

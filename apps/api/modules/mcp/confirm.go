@@ -6,9 +6,9 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/FacileStudio/Agenda/apps/api/modules/events"
 	"github.com/FacileStudio/tronc/errors"
 	mcpkit "github.com/FacileStudio/tronc/mcp"
+	"github.com/momoirodouhu/Agenda/apps/api/modules/events"
 )
 
 // kindDeleteEvent is the one sensitive action.

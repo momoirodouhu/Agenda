@@ -5,14 +5,9 @@
 		getLocalTimeZone,
 		startOfWeek
 	} from '@internationalized/date';
-	import type { Activity, AgendaEvent, CalendarItem, Plan, PlanBlock } from '$lib/backend';
-	import { dayStrips, eventGutter, startOfDay } from '$lib/activity-lanes';
-	import ActivityStrips from '$lib/components/ActivityStrips.svelte';
+	import type { AgendaEvent, CalendarItem } from '$lib/backend';
 	import { eventKey } from '$lib/recurrence';
 	import EventAvatar from '$lib/components/EventAvatar.svelte';
-	import SourceBadge from '$lib/components/SourceBadge.svelte';
-	import PlanGhosts from '$lib/components/PlanGhosts.svelte';
-	import { blocksOnDay } from '$lib/bulle';
 	import { calendarColor, inkOn } from '$lib/calendar-colors';
 	import { MONDAY_FIRST, t } from '$lib/i18n/index.svelte';
 	import { formatTime, weekdayName } from '$lib/i18n/format';
@@ -21,11 +16,6 @@
 
 	let {
 		events,
-		activities = [],
-		plan = null,
-		dropped = [],
-		selected = null,
-		onGhost = () => {},
 		calendars,
 		currentDate,
 		onSlotClick,
@@ -36,11 +26,6 @@
 		onEventClick
 	}: {
 		events: AgendaEvent[];
-		activities?: Activity[];
-		plan?: Plan | null;
-		dropped?: number[];
-		selected?: number | null;
-		onGhost?: (block: PlanBlock) => void;
 		calendars: CalendarItem[];
 		currentDate: CalendarDate;
 		onSlotClick: (date: CalendarDate, hour: number) => void;
@@ -191,7 +176,7 @@
 	let columns: (HTMLElement | undefined)[] = [];
 
 	function canEdit(event: AgendaEvent): boolean {
-		if (event.recurrence_rule || event.source) return false;
+		if (event.recurrence_rule) return false;
 		return calendars.find((c) => c.id === event.calendar_id)?.role !== 'reader';
 	}
 
@@ -258,7 +243,6 @@
 						>
 							<EventAvatar creator={seg.event.created_by} class="mr-1 size-3.5" />
 							<span class="mr-1 min-w-0 truncate">{seg.event.title}</span>
-							<SourceBadge event={seg.event} class="hidden sm:inline-flex" />
 						</button>
 					{/each}
 				</div>
@@ -280,7 +264,6 @@
 			</div>
 
 			{#each weekDays() as day, di (day.toString())}
-				{@const strips = dayStrips(activities, startOfDay(day.toDate(tz)), Date.now())}
 				<!-- svelte-ignore a11y_no_static_element_interactions -->
 				<div
 					bind:this={columns[di]}
@@ -307,7 +290,7 @@
 							onpointerdown={(e) => drag.startEvent(e, event, 'move', di)}
 							oncontextmenu={(e) => onEventMenu(e, event)}
 							class="absolute left-0.5 flex {editable ? 'cursor-grab' : 'cursor-pointer'} {drag.isDragging(event) ? 'opacity-40' : ''} flex-col items-start overflow-hidden rounded-md px-1.5 py-1 text-left text-xs leading-tight font-medium shadow-sm transition-[filter] hover:brightness-90 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
-							style="{getEventStyle(event)} right: {eventGutter(strips, event.start_at, event.end_at)}px; background-color: {fill}; color: {inkOn(fill)};"
+							style="{getEventStyle(event)} right: 4px; background-color: {fill}; color: {inkOn(fill)};"
 							onclick={() => onEventClick(event)}
 						>
 							{#if editable}
@@ -333,9 +316,7 @@
 						</button>
 					{/each}
 
-					<PlanGhosts blocks={blocksOnDay(plan, day.toDate(tz))} {dropped} {selected} {calendars} slotHeight={SLOT_HEIGHT} onSelect={onGhost} />
 
-					<ActivityStrips {activities} day={day.toDate(tz)} slotHeight={SLOT_HEIGHT} />
 
 					{#if drag.preview && drag.preview.column === di}
 						{@const range = drag.preview.range}

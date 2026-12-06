@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/FacileStudio/Agenda/apps/api/modules/events"
 	"github.com/FacileStudio/tronc/mcp/mcptest"
+	"github.com/momoirodouhu/Agenda/apps/api/modules/events"
 )
 
 // TestConformance runs tronc's conformance kit on the endpoint, with

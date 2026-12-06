@@ -1,7 +1,7 @@
 // Package live turns the database's change notifications into per-user
-// frames for the web client. Triggers on events, calendars, their shares,
-// space memberships and activities call pg_notify on Channel, so every writer
-// is covered: the API, CalDAV, MCP, the Opus mirror, erasure and raw SQL.
+// frames for the web client. Triggers on events, calendars, and their shares
+// call pg_notify on Channel, so every writer is covered: the API, CalDAV,
+// MCP, erasure, and raw SQL.
 package live
 
 import (
@@ -19,10 +19,8 @@ type Kind byte
 const (
 	// KindEvent is an event written in the calendar ID.
 	KindEvent Kind = 'e'
-	// KindCalendar is the calendar ID itself, its shares or its space's members.
+	// KindCalendar is the calendar ID itself or its shares.
 	KindCalendar Kind = 'c'
-	// KindActivity is an activity of the user ID.
-	KindActivity Kind = 'u'
 	// KindResync follows a lost listener: notifications may have been missed.
 	KindResync Kind = 'r'
 )
@@ -41,7 +39,7 @@ func ParseChange(payload string) (Change, bool) {
 	}
 	id, err := strconv.ParseInt(value, 10, 64)
 	kind := Kind(prefix[0])
-	if err != nil || (kind != KindEvent && kind != KindCalendar && kind != KindActivity) {
+	if err != nil || (kind != KindEvent && kind != KindCalendar) {
 		return Change{}, false
 	}
 	return Change{Kind: kind, ID: id}, true

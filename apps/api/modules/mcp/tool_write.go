@@ -4,9 +4,9 @@ import (
 	"context"
 	"errors"
 
-	"github.com/FacileStudio/Agenda/apps/api/modules/events"
 	mcpkit "github.com/FacileStudio/tronc/mcp"
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
+	"github.com/momoirodouhu/Agenda/apps/api/modules/events"
 )
 
 // errNoPersonal is the refusal for a create without a calendar when the
@@ -48,7 +48,7 @@ func (t *toolset) targetCalendar(ctx context.Context, userID, asked int64) (int6
 	if asked != 0 {
 		return asked, nil
 	}
-	list, err := t.calendars.ListCalendars(ctx, userID, nil)
+	list, err := t.calendars.ListCalendars(ctx, userID)
 	if err != nil {
 		return 0, mcpkit.Failure(err, "")
 	}

@@ -1,6 +1,6 @@
 package events
 
-import documentation "github.com/FacileStudio/Agenda/apps/api/internal/documentation"
+import documentation "github.com/momoirodouhu/Agenda/apps/api/internal/documentation"
 
 var unauthenticated = documentation.Error{Status: 401, Code: "unauthenticated", Description: "Authorization header is missing or invalid."}
 var internalError = documentation.Error{Status: 500, Code: "internal", Description: "Unexpected server error."}
@@ -13,7 +13,7 @@ var occurrencePathParams = []documentation.Field{
 var occurrenceErrors = []documentation.Error{
 	{Status: 400, Code: "invalid_argument", Description: "The event does not recur, there is no occurrence on that date, or the body is invalid."},
 	unauthenticated,
-	{Status: 403, Code: "permission_denied", Description: "The caller may not write to this event's calendar, or the event is mirrored from Opus."},
+	{Status: 403, Code: "permission_denied", Description: "The caller may not write to this event's calendar."},
 	{Status: 404, Code: "not_found", Description: "No event with that ID."},
 	internalError,
 }

@@ -7,7 +7,7 @@ export const MONDAY_FIRST = 'fr-FR';
 const session = $state<{ locale: string | null }>({ locale: null });
 let active: () => Locale = () => 'en';
 
-/** Records the locale the signed-in person has on their Registre profile. */
+/** Records the locale the signed-in person has on their identity provider profile. */
 export function setSessionLocale(locale: string | null) {
 	session.locale = locale;
 }

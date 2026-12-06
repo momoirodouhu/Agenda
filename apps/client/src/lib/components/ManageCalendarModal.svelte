@@ -52,7 +52,6 @@
 	let editName = $state('');
 	let editColor = $state('');
 	let editDescription = $state('');
-	let editEchoUrl = $state('');
 	let saving = $state(false);
 	let deleting = $state(false);
 	let error = $state('');
@@ -62,7 +61,6 @@
 			editName = calendar.name;
 			editColor = calendar.color;
 			editDescription = calendar.description || '';
-			editEchoUrl = calendar.echo_url || '';
 			error = '';
 			inviteEmail = '';
 			inviteRole = 'reader';
@@ -94,8 +92,7 @@
 			await backend.updateCalendar(calendar.id, {
 				name: editName.trim(),
 				color: editColor,
-				description: editDescription || undefined,
-				echo_url: editEchoUrl.trim() || undefined
+				description: editDescription || undefined
 			});
 			onUpdated();
 		} catch (e: unknown) {
@@ -195,10 +192,6 @@
 
 			<Field label={t('common.description')}>
 				<Input bind:value={editDescription} placeholder={t('calendarModal.descriptionPlaceholder')} />
-			</Field>
-
-			<Field label={t('calendarModal.echo')} helper={t('calendarModal.echoHelper')}>
-				<Input bind:value={editEchoUrl} placeholder="https://echo.facile.studio" />
 			</Field>
 
 			{#if error}

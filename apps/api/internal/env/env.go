@@ -1,31 +1,16 @@
 package env
 
 import (
-	stderrors "errors"
 	"fmt"
 	"net/url"
 	"strings"
 
-	"github.com/FacileStudio/Agenda/apps/api/internal/crypto"
 	troncenv "github.com/FacileStudio/tronc/env"
 	mcpkit "github.com/FacileStudio/tronc/mcp"
+	"github.com/momoirodouhu/Agenda/apps/api/internal/crypto"
 
 	"github.com/FacileStudio/porte"
-
-	antenne "github.com/FacileStudio/antenne-client/go"
-	"github.com/FacileStudio/antenne-client/go/envelope"
 )
-
-// antenneFromEnv reads the optional Antenne Pool settings: ANTENNE_URL (or the
-// older ANTENNE_INSTANCE), ANTENNE_SECRET, ANTENNE_INSTANCE_ID and ANTENNE_APP.
-// No URL is nil, the pool off. A URL without a secret fails boot.
-func antenneFromEnv() (*antenne.Config, error) {
-	cfg, err := antenne.ConfigFromEnv(string(envelope.AppAgenda))
-	if stderrors.Is(err, antenne.ErrNotConfigured) {
-		return nil, nil
-	}
-	return cfg, err
-}
 
 // OIDCConfig holds the OpenID Connect provider settings read from the
 // OIDC_* environment variables.
@@ -52,14 +37,12 @@ type Config struct {
 	StorageDir    string
 	OIDC          *OIDCConfig
 	EncryptionKey []byte
-	Antenne       *antenne.Config
 	MCP           MCP
-	BulleURL      string
 }
 
 // MCP turns on the remote MCP server. Resource is the canonical URI clients
-// connect to, such as https://agenda.facile.studio/mcp, and the RFC 8707
-// resource Registre binds its tokens to. It needs SSO and ENCRYPTION_KEY.
+// connect to, such as https://agenda.example.com/mcp, and the RFC 8707
+// resource the OIDC provider binds its tokens to. It needs SSO and ENCRYPTION_KEY.
 // StateKey signs the confirmation state handed to clients.
 type MCP struct {
 	Resource string
@@ -71,15 +54,12 @@ type MCP struct {
 // database DSN cannot be resolved.
 func Load() (Config, error) {
 	core, coreErr := loadCore()
-	pool, poolErr := antenneFromEnv()
-	if err := stderrors.Join(coreErr, poolErr); err != nil {
-		return Config{}, err
+	if coreErr != nil {
+		return Config{}, coreErr
 	}
 	cfg := Config{
 		Core:       core,
 		StorageDir: troncenv.String("STORAGE_DIR", "./data"),
-		BulleURL:   troncenv.String("BULLE_URL", ""),
-		Antenne:    pool,
 	}
 
 	if issuer := troncenv.String("OIDC_ISSUER", ""); issuer != "" {
@@ -104,7 +84,7 @@ func Load() (Config, error) {
 	}
 
 	if cfg.IsProduction() && cfg.OIDC == nil {
-		return Config{}, fmt.Errorf("OIDC_ISSUER is required in production: sign-in goes through Registre only")
+		return Config{}, fmt.Errorf("OIDC_ISSUER is required in production: sign-in goes through the OIDC provider only")
 	}
 
 	if key := troncenv.String("ENCRYPTION_KEY", ""); key != "" {
@@ -152,8 +132,6 @@ func loadCore() (troncenv.Core, error) {
 		LogLevel:           troncenv.String("LOG_LEVEL", "info"),
 		DatabaseURL:        databaseURL,
 		CORSAllowedOrigins: troncenv.CORSOrigins(),
-		JournalURL:         troncenv.String("JOURNAL_URL", ""),
-		JournalToken:       troncenv.String("JOURNAL_TOKEN", ""),
 	}, nil
 }
 
@@ -189,24 +167,16 @@ func firstAbsoluteOrigin(origins []string) string {
 	return ""
 }
 
-// Porte is the one configuration porte's session manager, OIDC kit and local
-// login are all built from.
+// Porte is the one configuration porte's session manager and OIDC kit are
+// built from.
 //
 // They share it rather than each reading the environment because the fields
 // that decide cookie behaviour and the fields that decide the flow are the
 // same fields, and porte refuses at boot a kit whose config disagrees with its
 // manager's — a mismatch would otherwise change silently whether the session
 // cookie is Secure.
-//
-// The session lifetime is porte's default, which is the thirty days this app
-// already used. AcceptLegacyCookie is what keeps this deploy from signing
-// everyone out: Agenda has always issued its session under the bare `session`
-// name, and porte reads a __Host-prefixed one over https. Both are read; only
-// the new one is written.
 func (c Config) Porte() porte.Config {
-	cfg := porte.Config{
-		AcceptLegacyCookie: true,
-	}
+	var cfg porte.Config
 	if c.OIDC == nil {
 		return cfg
 	}
@@ -219,15 +189,4 @@ func (c Config) Porte() porte.Config {
 	cfg.MachineAudience = c.OIDC.MachineAudience
 	cfg.ScopePrefix = c.OIDC.ScopePrefix
 	return cfg
-}
-
-// IssuerForMigration is the issuer the identity backfill keys on, or empty
-// when SSO is not configured. It exists so the migration cannot be handed a
-// placeholder: an identity row written under the wrong provider matches
-// nothing and degrades to the email fallback in silence.
-func (c Config) IssuerForMigration() string {
-	if c.OIDC == nil {
-		return ""
-	}
-	return c.OIDC.Issuer
 }

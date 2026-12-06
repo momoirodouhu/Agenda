@@ -10,7 +10,6 @@ type calendarSummary struct {
 	Color       string `json:"color"`
 	Role        string `json:"role"`
 	Personal    bool   `json:"personal"`
-	InSpace     bool   `json:"in_space"`
 	Description string `json:"description,omitempty"`
 }
 
@@ -92,7 +91,6 @@ type eventOutput struct {
 	Attendees      []attendee `json:"attendees,omitempty"`
 	Reminders      []int      `json:"reminder_minutes,omitempty"`
 	Exceptions     int        `json:"changed_occurrences,omitempty"`
-	ReadOnly       bool       `json:"read_only,omitempty"`
 }
 
 // createInput is the input of agenda_create_event.

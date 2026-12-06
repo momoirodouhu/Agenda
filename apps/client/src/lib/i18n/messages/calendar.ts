@@ -22,18 +22,7 @@ export const calendar = {
 		'Filtrar calendarios',
 		'Kalender filtern'
 	],
-	'calendar.overlay.sablier': [
-		'Sablier sessions',
-		'Sessions Sablier',
-		'Sesiones de Sablier',
-		'Sablier-Sitzungen'
-	],
-	'calendar.overlay.echo': ['Echo meetings', 'Réunions Echo', 'Reuniones de Echo', 'Echo-Besprechungen'],
-	'activity.running': ['{time}, ongoing', '{time}, en cours', '{time}, en curso', '{time}, läuft'],
-	'activity.sablier': ['Sablier session', 'Session Sablier', 'Sesión de Sablier', 'Sablier-Sitzung'],
-	'activity.echo': ['Echo meeting', 'Réunion Echo', 'Reunión de Echo', 'Echo-Besprechung'],
 	'calendar.all': ['All calendars', 'Tous les calendriers', 'Todos los calendarios', 'Alle Kalender'],
-	'calendar.space': ['Space {name}', 'Espace {name}', 'Espacio {name}', 'Bereich {name}'],
 	'calendar.moreEvents': ['+{count} more', '+{count} de plus', '+{count} más', '+{count} weitere'],
 	'calendar.createAt': [
 		'Create an event at {time}',
@@ -117,18 +106,6 @@ export const calendar = {
 		'Description (optionnelle)',
 		'Descripción (opcional)',
 		'Beschreibung (optional)'
-	],
-	'calendarModal.echo': [
-		'Echo (video call)',
-		'Echo (visioconférence)',
-		'Echo (videollamada)',
-		'Echo (Videokonferenz)'
-	],
-	'calendarModal.echoHelper': [
-		'URL of the Echo instance for this calendar',
-		'URL de l’instance Echo pour ce calendrier',
-		'URL de la instancia de Echo para este calendario',
-		'URL der Echo-Instanz für diesen Kalender'
 	],
 	'calendarModal.nameRequired': [
 		'The name is required.',

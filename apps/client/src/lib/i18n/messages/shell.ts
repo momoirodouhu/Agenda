@@ -10,8 +10,6 @@ export const shell = {
 	'common.delete': ['Delete', 'Supprimer', 'Eliminar', 'Löschen'],
 	'common.deleting': ['Deleting…', 'Suppression…', 'Eliminando…', 'Wird gelöscht…'],
 	'common.remove': ['Remove', 'Retirer', 'Quitar', 'Entfernen'],
-	'common.close': ['Close', 'Fermer', 'Cerrar', 'Schließen'],
-	'common.revoke': ['Revoke', 'Révoquer', 'Revocar', 'Widerrufen'],
 	'common.loading': ['Loading', 'Chargement', 'Cargando', 'Wird geladen'],
 	'common.loadingDots': ['Loading…', 'Chargement…', 'Cargando…', 'Wird geladen…'],
 	'common.error': ['Error.', 'Erreur.', 'Error.', 'Fehler.'],
@@ -21,35 +19,19 @@ export const shell = {
 		'Se ha producido un error.',
 		'Es ist ein Fehler aufgetreten.'
 	],
-	'common.open': ['Open', 'Ouvrir', 'Abrir', 'Öffnen'],
 	'common.untitled': ['Untitled', 'Sans titre', 'Sin título', 'Ohne Titel'],
 	'common.allDay': ['All day', 'Toute la journée', 'Todo el día', 'Ganztägig'],
 	'common.today': ['Today', 'Aujourd’hui', 'Hoy', 'Heute'],
 	'common.name': ['Name', 'Nom', 'Nombre', 'Name'],
-	'common.email': ['Email', 'Email', 'Correo electrónico', 'E-Mail'],
 	'common.description': ['Description', 'Description', 'Descripción', 'Beschreibung'],
 	'common.color': ['Color', 'Couleur', 'Color', 'Farbe'],
 	'common.members': ['Members', 'Membres', 'Miembros', 'Mitglieder'],
-	'common.manageInRegistre': [
-		'Manage in Registre',
-		'Gérer dans Registre',
-		'Gestionar en Registre',
-		'In Registre verwalten'
-	],
 	'role.owner': ['Owner', 'Propriétaire', 'Propietario', 'Eigentümer'],
 	'role.admin': ['Administrator', 'Administrateur', 'Administrador', 'Administrator'],
 	'role.writer': ['Editor', 'Éditeur', 'Editor', 'Bearbeiter'],
 	'role.reader': ['Reader', 'Lecteur', 'Lector', 'Leser'],
-	'role.member': ['Member', 'Membre', 'Miembro', 'Mitglied'],
 	'menu.myProfile': ['My profile', 'Mon profil', 'Mi perfil', 'Mein Profil'],
 	'menu.calendar': ['Calendar', 'Calendrier', 'Calendario', 'Kalender'],
-	'menu.spaces': ['Spaces', 'Espaces', 'Espacios', 'Bereiche'],
-	'menu.members': [
-		'Calendars and members',
-		'Calendriers et membres',
-		'Calendarios y miembros',
-		'Kalender und Mitglieder'
-	],
 	'menu.logout': ['Sign out', 'Se déconnecter', 'Cerrar sesión', 'Abmelden'],
 	'menu.logoutUnconfirmed': [
 		'The server did not confirm the sign-out; the session is closed here.',
@@ -64,6 +46,7 @@ export const shell = {
 		'La agenda compartida de todo el equipo, en todos tus dispositivos.',
 		'Der gemeinsame Kalender des Teams, auf jedem Gerät.'
 	],
+	'login.signIn': ['Sign in', 'Se connecter', 'Iniciar sesión', 'Anmelden'],
 	'login.failed': [
 		'Sign-in failed. Try again.',
 		'La connexion a échoué. Réessayez.',

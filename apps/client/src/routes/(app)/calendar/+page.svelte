@@ -21,25 +21,18 @@
 		type MenuEntry,
 		type UserMenuOptions
 	} from '@facile/muse';
-	import { backend, type CalendarItem, type AgendaEvent, type CreateEventRequest, type PlanBlock } from '$lib/backend';
+	import { backend, type CalendarItem, type AgendaEvent, type CreateEventRequest } from '$lib/backend';
 	import CalendarMonthView from '$lib/components/CalendarMonthView.svelte';
 	import CalendarWeekView from '$lib/components/CalendarWeekView.svelte';
 	import CalendarDayView from '$lib/components/CalendarDayView.svelte';
 	import CalendarAgendaView from '$lib/components/CalendarAgendaView.svelte';
 	import EventModal from '$lib/components/EventModal.svelte';
-	import MirroredEventModal from '$lib/components/MirroredEventModal.svelte';
-	import { ActivityFeed, overlayShown } from '$lib/activities.svelte';
 	import { onLiveChange } from '$lib/live';
 	import { requestReload, setViewBusy, settleReloads } from '$lib/live-reload';
 	import ContextMenu from '$lib/components/ContextMenu.svelte';
 	import { contextMenu } from '$lib/context-menu.svelte';
 	import { menuIcons } from '$lib/menu-icons';
 	import CalendarFilter from '$lib/components/CalendarFilter.svelte';
-	import BulleTrigger from '$lib/components/BulleTrigger.svelte';
-	import BullePlanner from '$lib/components/BullePlanner.svelte';
-	import PlanBar from '$lib/components/PlanBar.svelte';
-	import { bulleStore } from '$lib/bulle.svelte';
-	import { ideasSpaceId } from '$lib/ideas.svelte';
 	import { calendarFilter, visibleCalendars } from '$lib/calendar-filter.svelte';
 	import { MONDAY_FIRST, t } from '$lib/i18n/index.svelte';
 	import { capitalize, formatDate } from '$lib/i18n/format';
@@ -90,7 +83,6 @@
 		};
 		sync();
 		side.addEventListener('change', sync);
-		void bulleStore.load(ideasSpaceId(app.calendars));
 		return () => {
 			side.removeEventListener('change', sync);
 		};
@@ -165,23 +157,12 @@
 		loadEvents();
 	});
 
-	const activities = new ActivityFeed();
-	const loadActivities = () => activities.load(getDateRange(), view === 'week' || view === 'day');
-
-	$effect(() => {
-		const _date = currentDate;
-		const _shown = [overlayShown('sablier'), overlayShown('echo')];
-		loadActivities();
-	});
-
-	let mirroredOpen = $state(false);
 	let pointerHeld = $state(false);
 
 	onMount(() => {
-		const stopBusy = setViewBusy(() => modalOpen || mirroredOpen || deleteOpen || pointerHeld);
+		const stopBusy = setViewBusy(() => modalOpen || deleteOpen || pointerHeld);
 		const stopLive = onLiveChange((change) => {
 			if (change.events && !change.calendars) requestReload(loadEvents);
-			if (change.activities) requestReload(loadActivities);
 		});
 		return () => {
 			stopLive();
@@ -190,7 +171,7 @@
 	});
 
 	$effect(() => {
-		if (!modalOpen && !mirroredOpen && !deleteOpen && !pointerHeld) settleReloads();
+		if (!modalOpen && !deleteOpen && !pointerHeld) settleReloads();
 	});
 
 	const periodTitle = $derived(() => {
@@ -222,11 +203,6 @@
 			case 'day': currentDate = currentDate.add({ days: direction }); break;
 			case 'agenda': currentDate = currentDate.add({ months: direction }); break;
 		}
-	}
-
-	function openGhost(block: PlanBlock) {
-		bulleStore.select(block.id);
-		bulleStore.panelOpen = true;
 	}
 
 	function goToday() { currentDate = today(tz); }
@@ -348,7 +324,7 @@
 	let deleteTarget = $state<AgendaEvent | null>(null);
 
 	function isWritable(event: AgendaEvent): boolean {
-		return !event.source && app.calendars.find((c) => c.id === event.calendar_id)?.role !== 'reader';
+		return app.calendars.find((c) => c.id === event.calendar_id)?.role !== 'reader';
 	}
 
 	function goToDay(date: Date) {
@@ -452,11 +428,6 @@
 	}
 
 	async function openEditModal(ev: AgendaEvent) {
-		if (ev.source) {
-			selectedEvent = ev;
-			mirroredOpen = true;
-			return;
-		}
 		modalInitialStart = null;
 		modalInitialEnd = null;
 		selectedEvent = ev.recurrence_rule ? await backend.getEvent(ev.id).catch(() => ev) : ev;
@@ -498,7 +469,6 @@
 	<header class="flex shrink-0 flex-col gap-2 px-3 pt-3 pb-2 sm:px-5">
 		<div class="flex flex-wrap items-center gap-2 sm:gap-3">
 			<UserMenu user={app.navUser} trigger="avatar" {...app.userMenu} />
-			<BulleTrigger />
 
 			<CalendarFilter calendars={app.calendars} />
 
@@ -574,8 +544,6 @@
 		</div>
 	</header>
 
-	<PlanBar onApplied={loadEvents} />
-
 	<div class="flex min-h-0 flex-1 overflow-hidden">
 	<!-- View area -->
 	<div class="min-h-0 min-w-0 flex-1 overflow-hidden">
@@ -597,11 +565,6 @@
 		{:else if view === 'week'}
 			<CalendarWeekView
 				{events}
-				activities={activities.visible}
-				plan={bulleStore.plan}
-				dropped={bulleStore.dropped}
-				selected={bulleStore.selected}
-				onGhost={openGhost}
 				calendars={app.calendars}
 				{currentDate}
 				onSlotClick={openCreateAtHour}
@@ -614,11 +577,6 @@
 		{:else if view === 'day'}
 			<CalendarDayView
 				{events}
-				activities={activities.visible}
-				plan={bulleStore.plan}
-				dropped={bulleStore.dropped}
-				selected={bulleStore.selected}
-				onGhost={openGhost}
 				calendars={app.calendars}
 				{currentDate}
 				onSlotClick={(hour) => openCreateAtHour(currentDate, hour)}
@@ -638,16 +596,6 @@
 			/>
 		{/if}
 	</div>
-
-	<BullePlanner
-		{view}
-		visibleDate={currentDate.toDate(tz)}
-		weekStart={startOfWeek(currentDate, MONDAY_FIRST).toDate(tz)}
-		weekEnd={endOfWeek(currentDate, MONDAY_FIRST).toDate(tz)}
-		periodLabel={capitalize(periodTitle())}
-		{sidePanel}
-		onApplied={loadEvents}
-	/>
 	</div>
 </div>
 
@@ -656,13 +604,6 @@
 	onpointerdown={() => (pointerHeld = true)}
 	onpointerup={() => (pointerHeld = false)}
 	onpointercancel={() => (pointerHeld = false)}
-/>
-
-<MirroredEventModal
-	bind:open={mirroredOpen}
-	event={selectedEvent}
-	calendars={app.calendars}
-	onClose={() => (selectedEvent = null)}
 />
 
 <ContextMenu />

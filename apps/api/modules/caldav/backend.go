@@ -15,9 +15,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/FacileStudio/Agenda/apps/api/internal/bus"
-	"github.com/FacileStudio/Agenda/apps/api/schemas"
-	"github.com/FacileStudio/antenne-client/go/envelope"
+	"github.com/momoirodouhu/Agenda/apps/api/schemas"
 
 	"github.com/emersion/go-ical"
 	"github.com/emersion/go-webdav"
@@ -29,15 +27,12 @@ const davPrefix = "/dav"
 
 // Backend adapts Agenda's calendars and events to go-webdav's caldav interface.
 type Backend struct {
-	db     *gorm.DB
-	outbox *bus.Outbox
+	db *gorm.DB
 }
 
-// NewBackend builds a CalDAV backend over the given database. Its calendar
-// and event writes queue their changes on outbox; a nil outbox publishes
-// nothing.
-func NewBackend(db *gorm.DB, outbox *bus.Outbox) *Backend {
-	return &Backend{db: db, outbox: outbox}
+// NewBackend builds a CalDAV backend over the given database.
+func NewBackend(db *gorm.DB) *Backend {
+	return &Backend{db: db}
 }
 
 func (b *Backend) CurrentUserPrincipal(ctx context.Context) (string, error) {
@@ -83,7 +78,7 @@ func (b *Backend) CreateCalendar(ctx context.Context, calendar *caldav.Calendar)
 		Color:      "#6366f1",
 		SyncToken:  newSyncToken(),
 	}
-	if err := b.createCalendar(ctx, cal, user.ID); err != nil {
+	if err := b.db.WithContext(ctx).Create(cal).Error; err != nil {
 		return webdav.NewHTTPError(http.StatusInternalServerError, err)
 	}
 	return nil
@@ -175,7 +170,7 @@ func (b *Backend) HandleMkcalendar(w http.ResponseWriter, r *http.Request) {
 		Color:      color,
 		SyncToken:  newSyncToken(),
 	}
-	if err := b.createCalendar(ctx, cal, user.ID); err != nil {
+	if err := b.db.WithContext(ctx).Create(cal).Error; err != nil {
 		http.Error(w, "failed to create calendar", http.StatusInternalServerError)
 		return
 	}
@@ -338,8 +333,6 @@ func (b *Backend) QueryCalendarObjects(ctx context.Context, calPath string, quer
 	return all, nil
 }
 
-var errMirrored = fmt.Errorf("this event comes from an Opus task and is read-only: edit or delete the task in Opus")
-
 // PutCalendarObject stores an event from a CalDAV client, honouring the RFC
 // 4791 and RFC 2616 preconditions on the UID and ETag.
 //
@@ -382,10 +375,6 @@ func (b *Backend) PutCalendarObject(ctx context.Context, objPath string, calenda
 	notFound := stderrors.Is(lookupErr, gorm.ErrRecordNotFound)
 	if lookupErr != nil && !notFound {
 		return nil, webdav.NewHTTPError(http.StatusInternalServerError, lookupErr)
-	}
-
-	if !notFound && evt.Source != "" {
-		return nil, webdav.NewHTTPError(http.StatusForbidden, errMirrored)
 	}
 
 	if !notFound && uid != pathUID {
@@ -461,16 +450,12 @@ func (b *Backend) PutCalendarObject(ctx context.Context, objPath string, calenda
 		evt.IsAllDay = !strings.Contains(dtProp.Value, "T")
 	}
 
-	action := envelope.ActionUpdated
+	var dbErr error
 	if notFound {
-		action = envelope.ActionCreated
+		dbErr = b.db.WithContext(ctx).Create(&evt).Error
+	} else {
+		dbErr = b.db.WithContext(ctx).Save(&evt).Error
 	}
-	dbErr := b.writeEvent(ctx, action, &evt, actorOf(ctx), func(tx *gorm.DB) error {
-		if notFound {
-			return tx.Create(&evt).Error
-		}
-		return tx.Save(&evt).Error
-	})
 	if dbErr != nil {
 		return nil, webdav.NewHTTPError(http.StatusInternalServerError, dbErr)
 	}
@@ -499,14 +484,6 @@ func (b *Backend) DeleteCalendarObject(ctx context.Context, objPath string) erro
 	}
 
 	uid = strings.TrimSuffix(uid, ".ics")
-	var mirrored int64
-	countErr := b.db.WithContext(ctx).Model(&schemas.Event{}).Where("uid = ? AND calendar_id = ? AND source <> ''", uid, calID).Count(&mirrored).Error
-	if countErr != nil {
-		return webdav.NewHTTPError(http.StatusInternalServerError, countErr)
-	}
-	if mirrored > 0 {
-		return webdav.NewHTTPError(http.StatusForbidden, errMirrored)
-	}
 	var evt schemas.Event
 	lookupErr := b.db.WithContext(ctx).Where("uid = ? AND calendar_id = ?", uid, calID).First(&evt).Error
 	if stderrors.Is(lookupErr, gorm.ErrRecordNotFound) {
@@ -515,9 +492,7 @@ func (b *Backend) DeleteCalendarObject(ctx context.Context, objPath string) erro
 	if lookupErr != nil {
 		return webdav.NewHTTPError(http.StatusInternalServerError, lookupErr)
 	}
-	deleteErr := b.writeEvent(ctx, envelope.ActionDeleted, &evt, actorOf(ctx), func(tx *gorm.DB) error {
-		return tx.Delete(&evt).Error
-	})
+	deleteErr := b.db.WithContext(ctx).Delete(&evt).Error
 	if deleteErr != nil {
 		return webdav.NewHTTPError(http.StatusInternalServerError, deleteErr)
 	}
@@ -669,7 +644,7 @@ func toCalendarObject(e *schemas.Event, objPath string) (*caldav.CalendarObject,
 func eventToICS(e *schemas.Event) *ical.Calendar {
 	cal := ical.NewCalendar()
 	cal.Props.SetText(ical.PropVersion, "2.0")
-	cal.Props.SetText(ical.PropProductID, "-//FacileStudio//Agenda//EN")
+	cal.Props.SetText(ical.PropProductID, "-//Agenda//Agenda//EN")
 
 	evt := ical.NewEvent()
 	evt.Props.SetText(ical.PropUID, e.UID)
@@ -751,7 +726,7 @@ func (b *Backend) ensurePersonalCalendar(ctx context.Context, userID int64) {
 		IsPersonal: true,
 		SyncToken:  newSyncToken(),
 	}
-	_ = b.createCalendar(ctx, cal, userID)
+	_ = b.db.WithContext(ctx).Create(cal).Error
 }
 
 // validatePathUser rejects requests where the email segment in the CalDAV path

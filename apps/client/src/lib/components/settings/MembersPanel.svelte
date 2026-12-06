@@ -1,12 +1,10 @@
 <script lang="ts">
 	/**
-	 * Membership in Agenda hangs off two objects: a personal calendar, shared with people
-	 * one by one, and a space, whose one calendar is shared with every member Registre
-	 * lists. This tab manages the first and points at the second.
+	 * Membership in Agenda hangs off personal calendars shared with people one by one.
 	 */
 	import { getContext } from 'svelte';
 	import { Badge, Button, SettingsRow, SettingsSection, Table, Tooltip, icons, toast } from '@facile/muse';
-	import { REGISTRE_SPACES_URL, type CalendarItem, type UserProfile } from '$lib/backend';
+	import { type CalendarItem, type UserProfile } from '$lib/backend';
 	import CreateCalendarModal from '$lib/components/CreateCalendarModal.svelte';
 	import ManageCalendarModal from '$lib/components/ManageCalendarModal.svelte';
 	import { t } from '$lib/i18n/index.svelte';
@@ -39,7 +37,6 @@
 	}
 
 	function typeLabel(calendar: CalendarItem) {
-		if (calendar.space_id) return t('members.typeSpace');
 		return calendar.is_personal ? t('members.typePersonal') : t('members.typeShared');
 	}
 
@@ -99,19 +96,7 @@
 								</Badge>
 							</td>
 							<td class="text-right">
-								{#if calendar.space_id}
-									<Tooltip text={t('members.spaceMembers')} describe={false} class="contents">
-										<Button
-											variant="ghost"
-											size="sm"
-											icon={icons.space}
-											href={REGISTRE_SPACES_URL}
-											aria-label={t('members.spaceMembers')}
-										>
-											<span class="hidden sm:inline">{t('common.members')}</span>
-										</Button>
-									</Tooltip>
-								{:else if calendar.role === 'owner'}
+								{#if calendar.role === 'owner'}
 									<Tooltip text={t('members.manageAria', { name: calendar.name })} describe={false} class="contents">
 										<Button
 											variant="ghost"
@@ -132,22 +117,6 @@
 				</tbody>
 			</Table>
 		{/if}
-	</SettingsSection>
-
-	<SettingsSection
-		title={t('members.spaces')}
-		description={t('members.spacesText')}
-	>
-		{#snippet actions()}
-			<Button variant="secondary" href={REGISTRE_SPACES_URL} icon={icons.space}>{t('members.allSpaces')}</Button>
-		{/snippet}
-
-		<SettingsRow
-			label={t('members.spaceRow')}
-			description={t('members.spaceRowText')}
-		>
-			<Button variant="secondary" href={REGISTRE_SPACES_URL} icon={icons.usersGroup}>{t('members.seeSpaces')}</Button>
-		</SettingsRow>
 	</SettingsSection>
 </div>
 

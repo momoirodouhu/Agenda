@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { getContext } from 'svelte';
-	import { Button, ProfileSection, icons, toast } from '@facile/muse';
+	import { Button, ProfileCard, SettingsSection, icons, toast } from '@facile/muse';
 	import { backend, type UserProfile } from '$lib/backend';
 	import { t } from '$lib/i18n/index.svelte';
 
@@ -29,12 +29,14 @@
 	}
 </script>
 
-<ProfileSection name={displayName} email={app.user?.email} avatar={app.user?.avatar_url || undefined}>
-	{#snippet actions()}
-		{#if app.user?.avatar_source}
-			<Button variant="secondary" icon={icons.refresh} disabled={syncing} onclick={syncProfile}>
-				{syncing ? t('profile.syncing') : t('profile.sync')}
-			</Button>
-		{/if}
-	{/snippet}
-</ProfileSection>
+<SettingsSection bare title={t('settings.tab.profile')} description={t('profile.description')}>
+	<ProfileCard name={displayName} email={app.user?.email} avatar={app.user?.avatar_url || undefined}>
+		{#snippet actions()}
+			{#if app.user?.avatar_source}
+				<Button variant="secondary" icon={icons.refresh} disabled={syncing} onclick={syncProfile}>
+					{syncing ? t('profile.syncing') : t('profile.sync')}
+				</Button>
+			{/if}
+		{/snippet}
+	</ProfileCard>
+</SettingsSection>

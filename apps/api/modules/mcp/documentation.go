@@ -1,13 +1,13 @@
 package mcp
 
 import (
-	documentation "github.com/FacileStudio/Agenda/apps/api/internal/documentation"
 	mcpkit "github.com/FacileStudio/tronc/mcp"
+	documentation "github.com/momoirodouhu/Agenda/apps/api/internal/documentation"
 )
 
 // Documentation describes the confirm page routes for the API reference. The
 // MCP endpoint itself is outside /api: POST /mcp speaks the Model Context
-// Protocol to any MCP client holding a Registre access token for this
+// Protocol to any MCP client holding an OIDC access token for this
 // server, and /.well-known/oauth-protected-resource/mcp describes how to get
 // one.
 var Documentation = documentation.Module{

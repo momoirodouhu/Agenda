@@ -1,7 +1,7 @@
 package events
 
 import (
-	"github.com/FacileStudio/Agenda/apps/api/schemas"
+	"github.com/momoirodouhu/Agenda/apps/api/schemas"
 	"net/http"
 	"strings"
 	"testing"

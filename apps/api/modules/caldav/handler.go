@@ -6,10 +6,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/FacileStudio/Agenda/apps/api/internal/bus"
-	"github.com/FacileStudio/Agenda/apps/api/internal/middleware"
-	"github.com/FacileStudio/Agenda/apps/api/modules/auth"
-	"github.com/FacileStudio/Agenda/apps/api/schemas"
+	"github.com/momoirodouhu/Agenda/apps/api/internal/middleware"
+	"github.com/momoirodouhu/Agenda/apps/api/modules/auth"
+	"github.com/momoirodouhu/Agenda/apps/api/schemas"
 
 	gocaldav "github.com/emersion/go-webdav/caldav"
 	"github.com/go-chi/chi/v5"
@@ -29,12 +28,12 @@ import (
 // (a typical client stays under 10 req/min). go-webdav has no MKCALENDAR
 // support, only MKCOL, so Apple Calendar's calendar creation would 405; the
 // davHandler intercepts it and routes it to the backend.
-func RegisterRoutes(router chi.Router, db *gorm.DB, authService *auth.Service, outbox *bus.Outbox) {
+func RegisterRoutes(router chi.Router, db *gorm.DB, authService *auth.Service) {
 	for _, m := range []string{"PROPFIND", "PROPPATCH", "MKCALENDAR", "REPORT", "COPY", "MOVE", "LOCK", "UNLOCK"} {
 		chi.RegisterMethod(m)
 	}
 
-	backend := NewBackend(db, outbox)
+	backend := NewBackend(db)
 	handler := &gocaldav.Handler{
 		Backend: backend,
 		Prefix:  davPrefix,

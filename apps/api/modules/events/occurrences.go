@@ -5,9 +5,8 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/FacileStudio/Agenda/apps/api/schemas"
-	"github.com/FacileStudio/antenne-client/go/envelope"
 	"github.com/FacileStudio/tronc/errors"
+	"github.com/momoirodouhu/Agenda/apps/api/schemas"
 
 	"github.com/emersion/go-ical"
 	"gorm.io/gorm"
@@ -66,9 +65,6 @@ func (s *Service) editSeries(ctx context.Context, userID, eventID int64, when st
 	if err := s.checkCalendarWriteAccess(ctx, userID, evt.CalendarID); err != nil {
 		return nil, err
 	}
-	if evt.Source != "" {
-		return nil, errReadOnly
-	}
 	c, err := openSeries(evt, when)
 	if err != nil {
 		return nil, err
@@ -76,10 +72,10 @@ func (s *Service) editSeries(ctx context.Context, userID, eventID int64, when st
 	if err := edit(c); err != nil {
 		return nil, err
 	}
-	return s.saveSeries(ctx, c, userID)
+	return s.saveSeries(ctx, c)
 }
 
-func (s *Service) saveSeries(ctx context.Context, c *seriesCtx, actorID int64) (*EventResponse, error) {
+func (s *Service) saveSeries(ctx context.Context, c *seriesCtx) (*EventResponse, error) {
 	evt := c.evt
 	evt.ETag = newETag()
 	evt.Sequence++
@@ -92,7 +88,7 @@ func (s *Service) saveSeries(ctx context.Context, c *seriesCtx, actorID int64) (
 		return nil, errors.Internal("failed to encode the event's calendar data", err)
 	}
 	evt.RawICS = raw
-	if err := s.write(ctx, envelope.ActionUpdated, evt, actorID, func(tx *gorm.DB) error {
+	if err := s.write(ctx, func(tx *gorm.DB) error {
 		return tx.Omit("CreatedBy").Save(evt).Error
 	}); err != nil {
 		return nil, errors.Internal("failed to update event", err)

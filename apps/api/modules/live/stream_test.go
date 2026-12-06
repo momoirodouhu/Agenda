@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/FacileStudio/Agenda/apps/api/internal/live"
 	"github.com/FacileStudio/porte/kit"
+	"github.com/momoirodouhu/Agenda/apps/api/internal/live"
 )
 
 func readable(_ context.Context, _, calendarID int64) (bool, error) { return calendarID == 1, nil }
@@ -58,7 +58,6 @@ func TestStreamOutlivesTheWriteTimeoutAndFiltersFrames(t *testing.T) {
 
 	time.Sleep(time.Second)
 	hub.Publish(live.Change{Kind: live.KindEvent, ID: 2})
-	hub.Publish(live.Change{Kind: live.KindActivity, ID: 8})
 	hub.Publish(live.Change{Kind: live.KindEvent, ID: 1})
 
 	if data := firstData(lines); data != `data: {"calendar_id":1}` {

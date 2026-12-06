@@ -25,7 +25,6 @@
 
 	/** Names the client that asked: the host of a client URL, else its id. */
 	function clientName(clientId: string): string {
-		if (clientId === 'bulle') return 'Bulle';
 		try {
 			return new URL(clientId).host;
 		} catch {

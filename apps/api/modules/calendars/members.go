@@ -5,13 +5,11 @@ import (
 	stderrors "errors"
 	"strings"
 
-	"github.com/FacileStudio/Agenda/apps/api/schemas"
 	"github.com/FacileStudio/tronc/errors"
+	"github.com/momoirodouhu/Agenda/apps/api/schemas"
 
 	"gorm.io/gorm"
 )
-
-const spaceMembersOnly = "a space's calendar is shared with the space; manage its members in Registre"
 
 // normalizeRole maps legacy client aliases onto canonical roles.
 func normalizeRole(role string) string {
@@ -74,12 +72,9 @@ func (s *Service) RemoveMember(ctx context.Context, ownerID int64, calendarID in
 }
 
 func (s *Service) requireShareable(ctx context.Context, userID, calendarID int64, manage bool) error {
-	cal, role, err := s.loadWithAccess(ctx, userID, calendarID)
+	_, role, err := s.loadWithAccess(ctx, userID, calendarID)
 	if err != nil {
 		return err
-	}
-	if cal.SpaceID != nil {
-		return errors.Invalid(spaceMembersOnly)
 	}
 	if manage && role != "owner" && role != "admin" {
 		return errors.Forbidden("insufficient permissions")
@@ -87,24 +82,15 @@ func (s *Service) requireShareable(ctx context.Context, userID, calendarID int64
 	return nil
 }
 
-// ListMembers returns who can open a calendar: the space's members for a
-// space's calendar, the explicit shares otherwise.
+// ListMembers returns who can open a calendar.
 func (s *Service) ListMembers(ctx context.Context, userID int64, calendarID int64) ([]MemberResponse, error) {
-	cal, _, err := s.loadWithAccess(ctx, userID, calendarID)
-	if err != nil {
+	if _, _, err := s.loadWithAccess(ctx, userID, calendarID); err != nil {
 		return nil, err
 	}
 	query := `SELECT u.id AS user_id, u.email, u.name, ` + schemas.AvatarSelectExpr + ` AS avatar_url, cm.role
 		FROM calendar_members cm JOIN users u ON u.id = cm.user_id WHERE cm.calendar_id = ?`
-	scope := calendarID
-	if cal.SpaceID != nil {
-		query = `SELECT u.id AS user_id, u.email, u.name, ` + schemas.AvatarSelectExpr + ` AS avatar_url,
-			CASE sm.role WHEN 'member' THEN 'writer' ELSE 'admin' END AS role
-			FROM space_members sm JOIN users u ON u.id = sm.user_id WHERE sm.space_id = ? ORDER BY sm.joined_at`
-		scope = *cal.SpaceID
-	}
 	out := []MemberResponse{}
-	if err := s.orm.WithContext(ctx).Raw(query, scope).Scan(&out).Error; err != nil {
+	if err := s.orm.WithContext(ctx).Raw(query, calendarID).Scan(&out).Error; err != nil {
 		return nil, errors.Internal("failed to list members", err)
 	}
 	return out, nil

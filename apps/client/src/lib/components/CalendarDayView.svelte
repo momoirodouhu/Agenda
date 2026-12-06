@@ -1,14 +1,9 @@
 <script lang="ts">
 	import { type CalendarDate, today, getLocalTimeZone } from '@internationalized/date';
 	import { Badge } from '@facile/muse';
-	import type { Activity, AgendaEvent, CalendarItem, Plan, PlanBlock } from '$lib/backend';
-	import { dayStrips, eventGutter, startOfDay } from '$lib/activity-lanes';
-	import ActivityStrips from '$lib/components/ActivityStrips.svelte';
-	import PlanGhosts from '$lib/components/PlanGhosts.svelte';
-	import { blocksOnDay } from '$lib/bulle';
+	import type { AgendaEvent, CalendarItem } from '$lib/backend';
 	import { eventKey } from '$lib/recurrence';
 	import EventAvatar from '$lib/components/EventAvatar.svelte';
-	import SourceBadge from '$lib/components/SourceBadge.svelte';
 	import { calendarColor, inkOn } from '$lib/calendar-colors';
 	import { t } from '$lib/i18n/index.svelte';
 	import { capitalize, formatDate, formatTime } from '$lib/i18n/format';
@@ -17,11 +12,6 @@
 
 	let {
 		events,
-		activities = [],
-		plan = null,
-		dropped = [],
-		selected = null,
-		onGhost = () => {},
 		calendars,
 		currentDate,
 		onSlotClick,
@@ -32,11 +22,6 @@
 		onEventClick
 	}: {
 		events: AgendaEvent[];
-		activities?: Activity[];
-		plan?: Plan | null;
-		dropped?: number[];
-		selected?: number | null;
-		onGhost?: (block: PlanBlock) => void;
 		calendars: CalendarItem[];
 		currentDate: CalendarDate;
 		onSlotClick: (hour: number) => void;
@@ -87,7 +72,6 @@
 	const dayEvents = $derived(events.filter((e) => !e.is_all_day && !isMultiDay(e) && isSameDay(e.start_at, currentDate)));
 	const allDayEvents = $derived(events.filter((e) => (e.is_all_day || isMultiDay(e)) && eventOverlapsDay(e, currentDate)));
 
-	const strips = $derived(dayStrips(activities, startOfDay(currentDate.toDate(tz)), Date.now()));
 
 	function getEventStyle(event: AgendaEvent): string {
 		const start = new Date(event.start_at);
@@ -103,7 +87,7 @@
 	let grid: HTMLElement | undefined;
 
 	function canEdit(event: AgendaEvent): boolean {
-		if (event.recurrence_rule || event.source) return false;
+		if (event.recurrence_rule) return false;
 		return calendars.find((c) => c.id === event.calendar_id)?.role !== 'reader';
 	}
 
@@ -138,7 +122,6 @@
 					>
 						<EventAvatar creator={event.created_by} class="size-3.5" />
 						<span class="min-w-0 truncate">{event.title}</span>
-						<SourceBadge {event} />
 						{#if event.recurrence_rule}<iconify-icon icon="solar:repeat-linear" width="12" height="12" aria-label={t('calendar.recurring')} class="block size-3 shrink-0 opacity-80"></iconify-icon>{/if}
 					</button>
 				{/each}
@@ -195,7 +178,7 @@
 					onpointerdown={(e) => drag.startEvent(e, event, 'move', 0)}
 					oncontextmenu={(e) => onEventMenu(e, event)}
 					class="absolute left-14 flex {editable ? 'cursor-grab' : 'cursor-pointer'} {drag.isDragging(event) ? 'opacity-40' : ''} flex-col items-start overflow-hidden rounded-md px-1.5 py-1 text-left text-xs leading-tight font-medium shadow-sm transition-[filter] hover:brightness-90 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
-					style="{getEventStyle(event)} right: {eventGutter(strips, event.start_at, event.end_at)}px; background-color: {fill}; color: {inkOn(fill)};"
+					style="{getEventStyle(event)} right: 4px; background-color: {fill}; color: {inkOn(fill)};"
 					onclick={() => onEventClick(event)}
 				>
 					{#if editable}
@@ -226,9 +209,7 @@
 				</button>
 			{/each}
 
-			<PlanGhosts blocks={blocksOnDay(plan, currentDate.toDate(tz))} {dropped} {selected} {calendars} slotHeight={SLOT_HEIGHT_PX} onSelect={onGhost} />
 
-			<ActivityStrips {activities} day={currentDate.toDate(tz)} slotHeight={SLOT_HEIGHT_PX} />
 
 			{#if drag.preview}
 				{@const range = drag.preview.range}

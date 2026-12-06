@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/FacileStudio/Agenda/apps/api/modules/events"
+	"github.com/momoirodouhu/Agenda/apps/api/modules/events"
 )
 
 // TestServe runs the endpoint over the scratch database on MCP_SERVE until

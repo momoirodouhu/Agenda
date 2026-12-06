@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/FacileStudio/Agenda/apps/api/modules/events"
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
+	"github.com/momoirodouhu/Agenda/apps/api/modules/events"
 )
 
 // Limits of agenda_find_free_slots.

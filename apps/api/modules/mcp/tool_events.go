@@ -7,9 +7,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/FacileStudio/Agenda/apps/api/modules/events"
 	mcpkit "github.com/FacileStudio/tronc/mcp"
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
+	"github.com/momoirodouhu/Agenda/apps/api/modules/events"
 )
 
 // Limits of agenda_list_events.

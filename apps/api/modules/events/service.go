@@ -11,20 +11,15 @@ import (
 	"strings"
 	"time"
 
-	"github.com/FacileStudio/Agenda/apps/api/internal/bus"
-	"github.com/FacileStudio/Agenda/apps/api/schemas"
-	"github.com/FacileStudio/antenne-client/go/envelope"
 	"github.com/FacileStudio/tronc/errors"
+	"github.com/momoirodouhu/Agenda/apps/api/schemas"
 
 	"gorm.io/gorm"
 )
 
-var errReadOnly = errors.Forbidden("this event comes from an Opus task and is read-only: edit or delete the task in Opus")
-
 // Service implements event persistence, validation and calendar access control.
 type Service struct {
-	orm    *gorm.DB
-	outbox *bus.Outbox
+	orm *gorm.DB
 }
 
 // NewService builds an event service over the given database.
@@ -32,29 +27,9 @@ func NewService(orm *gorm.DB) *Service {
 	return &Service{orm: orm}
 }
 
-// WithOutbox makes every event write also queue its change for the Antenne
-// pool, in the write's transaction. A nil outbox publishes nothing.
-func (s *Service) WithOutbox(outbox *bus.Outbox) *Service {
-	s.outbox = outbox
-	return s
-}
-
-// write runs change and queues the event's publication in one transaction,
-// so the change is published if and only if it commits.
-func (s *Service) write(ctx context.Context, action envelope.Action, evt *schemas.Event, actorID int64, change func(*gorm.DB) error) error {
-	return s.orm.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := change(tx); err != nil {
-			return err
-		}
-		return s.outbox.Event(tx, action, evt, actorID)
-	})
-}
-
-func actorOf(id *int64) int64 {
-	if id == nil {
-		return 0
-	}
-	return *id
+// write runs change in a transaction.
+func (s *Service) write(ctx context.Context, change func(*gorm.DB) error) error {
+	return s.orm.WithContext(ctx).Transaction(change)
 }
 
 // ListEvents returns a calendar's events overlapping [from, to]. When both
@@ -134,7 +109,7 @@ func (s *Service) CreateEvent(ctx context.Context, userID int64, calendarID int6
 	if err := s.checkCalendarWriteAccess(ctx, userID, calendarID); err != nil {
 		return nil, err
 	}
-	return s.insertEvent(ctx, calendarID, &userID, req, "", "")
+	return s.insertEvent(ctx, calendarID, &userID, req)
 }
 
 // prepareCreate validates a create request and normalizes its attendees,
@@ -156,12 +131,12 @@ func prepareCreate(req *CreateEventRequest) error {
 	return nil
 }
 
-func (s *Service) insertEvent(ctx context.Context, calendarID int64, creatorID *int64, req *CreateEventRequest, source, externalID string) (*EventResponse, error) {
-	evt, err := s.newEvent(ctx, calendarID, creatorID, req, source, externalID)
+func (s *Service) insertEvent(ctx context.Context, calendarID int64, creatorID *int64, req *CreateEventRequest) (*EventResponse, error) {
+	evt, err := s.newEvent(calendarID, creatorID, req)
 	if err != nil {
 		return nil, err
 	}
-	if err := s.write(ctx, envelope.ActionCreated, evt, actorOf(creatorID), func(tx *gorm.DB) error {
+	if err := s.write(ctx, func(tx *gorm.DB) error {
 		return tx.Create(evt).Error
 	}); err != nil {
 		return nil, errors.Internal("failed to create event", err)
@@ -173,15 +148,9 @@ func (s *Service) insertEvent(ctx context.Context, calendarID int64, creatorID *
 }
 
 // newEvent builds the row for a validated create request without saving it.
-func (s *Service) newEvent(ctx context.Context, calendarID int64, creatorID *int64, req *CreateEventRequest, source, externalID string) (*schemas.Event, error) {
-	var cal schemas.Calendar
-	if err := s.orm.WithContext(ctx).Select("space_id").First(&cal, calendarID).Error; err != nil {
-		return nil, errors.Internal("failed to load calendar", err)
-	}
-
+func (s *Service) newEvent(calendarID int64, creatorID *int64, req *CreateEventRequest) (*schemas.Event, error) {
 	evt := &schemas.Event{
 		CalendarID:         calendarID,
-		SpaceID:            cal.SpaceID,
 		UID:                newUID(),
 		ETag:               newETag(),
 		Title:              req.Title,
@@ -195,8 +164,6 @@ func (s *Service) newEvent(ctx context.Context, calendarID int64, creatorID *int
 		ConferenceURL:      req.ConferenceURL,
 		ConferenceProvider: req.ConferenceProvider,
 		Timezone:           req.Timezone,
-		Source:             source,
-		ExternalID:         externalID,
 		CreatedByID:        creatorID,
 	}
 	if err := renderNew(evt, req); err != nil {
@@ -240,27 +207,19 @@ func (s *Service) UpdateEvent(ctx context.Context, userID int64, eventID int64, 
 	if err := s.checkCalendarWriteAccess(ctx, userID, evt.CalendarID); err != nil {
 		return nil, err
 	}
-	if evt.Source != "" {
-		return nil, errReadOnly
-	}
 	if req.CalendarID != 0 && req.CalendarID != evt.CalendarID {
 		if err := s.checkCalendarWriteAccess(ctx, userID, req.CalendarID); err != nil {
 			return nil, err
 		}
 	}
-	return s.applyUpdate(ctx, evt, req, userID)
+	return s.applyUpdate(ctx, evt, req)
 }
 
-func (s *Service) applyUpdate(ctx context.Context, evt *schemas.Event, req *UpdateEventRequest, actorID int64) (*EventResponse, error) {
+func (s *Service) applyUpdate(ctx context.Context, evt *schemas.Event, req *UpdateEventRequest) (*EventResponse, error) {
 	sourceCalendarID := evt.CalendarID
 	moved := req.CalendarID != 0 && req.CalendarID != evt.CalendarID
 	if moved {
 		evt.CalendarID = req.CalendarID
-		var destCal schemas.Calendar
-		if err := s.orm.WithContext(ctx).Select("space_id").First(&destCal, req.CalendarID).Error; err != nil {
-			return nil, errors.Internal("failed to load destination calendar", err)
-		}
-		evt.SpaceID = destCal.SpaceID
 	}
 
 	prev := snapshotOf(evt, req)
@@ -280,7 +239,7 @@ func (s *Service) applyUpdate(ctx context.Context, evt *schemas.Event, req *Upda
 		return nil, err
 	}
 
-	if err := s.write(ctx, envelope.ActionUpdated, evt, actorID, func(tx *gorm.DB) error {
+	if err := s.write(ctx, func(tx *gorm.DB) error {
 		return tx.Omit("CreatedBy").Save(evt).Error
 	}); err != nil {
 		return nil, errors.Internal("failed to update event", err)
@@ -301,10 +260,7 @@ func (s *Service) DeleteEvent(ctx context.Context, userID int64, eventID int64) 
 	if err := s.checkCalendarWriteAccess(ctx, userID, evt.CalendarID); err != nil {
 		return err
 	}
-	if evt.Source != "" {
-		return errReadOnly
-	}
-	if err := s.write(ctx, envelope.ActionDeleted, evt, userID, func(tx *gorm.DB) error {
+	if err := s.write(ctx, func(tx *gorm.DB) error {
 		return tx.Delete(evt).Error
 	}); err != nil {
 		return errors.Internal("failed to delete event", err)
@@ -394,9 +350,6 @@ func responseWith(e *schemas.Event, d eventDetails) EventResponse {
 		Status:             e.Status,
 		ConferenceURL:      e.ConferenceURL,
 		ConferenceProvider: e.ConferenceProvider,
-		Source:             e.Source,
-		ExternalID:         e.ExternalID,
-		ExternalURL:        e.ExternalURL,
 		CreatedBy:          creatorOf(e),
 		CreatedAt:          e.CreatedAt,
 		UpdatedAt:          e.UpdatedAt,
@@ -471,7 +424,7 @@ func buildRawICS(e *schemas.Event, loc *time.Location) string {
 
 	fold := foldICSLine
 	ics := "BEGIN:VCALENDAR\r\nVERSION:2.0\r\n"
-	ics += fold("PRODID:-//FacileStudio//Agenda//EN")
+	ics += fold("PRODID:-//Agenda//Agenda//EN")
 	ics += "BEGIN:VEVENT\r\n"
 	ics += fold(fmt.Sprintf("UID:%s", e.UID))
 	ics += fold(fmt.Sprintf("DTSTAMP:%s", createdAt.UTC().Format(dtFmt)))
@@ -519,4 +472,12 @@ func escapeICS(s string) string {
 	s = strings.ReplaceAll(s, ",", `\,`)
 	s = strings.ReplaceAll(s, "\n", `\n`)
 	return s
+}
+
+func allDayEnd(end time.Time) time.Time {
+	end = end.UTC()
+	if end.Equal(end.Truncate(24 * time.Hour)) {
+		return end
+	}
+	return end.Truncate(24*time.Hour).AddDate(0, 0, 1)
 }

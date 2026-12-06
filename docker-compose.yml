@@ -28,16 +28,10 @@ services:
       APP_ENV: ${APP_ENV:-production}
       TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
       PORT: "4000"
-      JOURNAL_URL: ${JOURNAL_URL:-}
-      ANTENNE_URL: ${ANTENNE_URL:-}
-      ANTENNE_SECRET: ${ANTENNE_SECRET:-}
-      ANTENNE_INSTANCE_ID: ${ANTENNE_INSTANCE_ID:-}
-      JOURNAL_TOKEN: ${JOURNAL_TOKEN:-}
       OIDC_CLI_AUDIENCE: ${OIDC_CLI_AUDIENCE:-}
       OIDC_MACHINE_AUDIENCE: ${OIDC_MACHINE_AUDIENCE:-}
       OIDC_SCOPE_PREFIX: ${OIDC_SCOPE_PREFIX:-}
-      MCP_RESOURCE: ${MCP_RESOURCE:-https://agenda.facile.studio/mcp}
-      BULLE_URL: ${BULLE_URL:-}
+      MCP_RESOURCE: ${MCP_RESOURCE:-}
     healthcheck:
       test: ["CMD", "/agenda", "healthcheck"]
       interval: 30s
@@ -56,11 +50,11 @@ services:
     labels:
       traefik.enable: "true"
       traefik.docker.network: dokploy-network
-      traefik.http.routers.agenda-web.rule: "Host(`agenda.facile.studio`)"
+      traefik.http.routers.agenda-web.rule: "Host(`${AGENDA_HOST:-agenda.example.com}`)"
       traefik.http.routers.agenda-web.entrypoints: web
       traefik.http.routers.agenda-web.middlewares: redirect-to-https@file
       traefik.http.routers.agenda-web.service: agenda-svc
-      traefik.http.routers.agenda-secure.rule: "Host(`agenda.facile.studio`)"
+      traefik.http.routers.agenda-secure.rule: "Host(`${AGENDA_HOST:-agenda.example.com}`)"
       traefik.http.routers.agenda-secure.entrypoints: websecure
       traefik.http.routers.agenda-secure.tls.certresolver: letsencrypt
       traefik.http.routers.agenda-secure.service: agenda-svc

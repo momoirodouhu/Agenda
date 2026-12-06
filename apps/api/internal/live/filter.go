@@ -3,7 +3,7 @@ package live
 import (
 	"context"
 
-	"github.com/FacileStudio/Agenda/apps/api/schemas"
+	"github.com/momoirodouhu/Agenda/apps/api/schemas"
 
 	"gorm.io/gorm"
 )
@@ -14,7 +14,6 @@ import (
 type Frame struct {
 	CalendarID int64 `json:"calendar_id,omitempty"`
 	Calendar   bool  `json:"calendar,omitempty"`
-	Activity   bool  `json:"activity,omitempty"`
 	Resync     bool  `json:"resync,omitempty"`
 }
 
@@ -31,9 +30,9 @@ func CalendarAccess(db *gorm.DB) Access {
 }
 
 // Filter decides which changes one user's stream may see, caching their
-// access per calendar. Any change to a calendar, its shares or its space's
-// members refreshes that calendar's entry, which is what keeps the cache
-// right for event changes in between.
+// access per calendar. Any change to a calendar or its shares refreshes
+// that calendar's entry, which is what keeps the cache right for event
+// changes in between.
 type Filter struct {
 	userID int64
 	access Access
@@ -50,8 +49,6 @@ func NewFilter(userID int64, access Access) *Filter {
 // drops the calendar.
 func (f *Filter) Frame(ctx context.Context, c Change) (Frame, bool, error) {
 	switch c.Kind {
-	case KindActivity:
-		return Frame{Activity: true}, c.ID == f.userID, nil
 	case KindResync:
 		return Frame{Resync: true}, true, nil
 	case KindCalendar:

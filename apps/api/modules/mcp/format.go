@@ -3,8 +3,8 @@ package mcp
 import (
 	"time"
 
-	"github.com/FacileStudio/Agenda/apps/api/modules/events"
 	mcpkit "github.com/FacileStudio/tronc/mcp"
+	"github.com/momoirodouhu/Agenda/apps/api/modules/events"
 )
 
 // Description limits of the two read formats.
@@ -73,7 +73,7 @@ func fullEvent(e events.EventResponse) eventOutput {
 		EventID: e.ID, CalendarID: e.CalendarID, Title: e.Title, AllDay: e.IsAllDay, Timezone: loc.String(),
 		Start: when(e.StartAt, e.IsAllDay, loc), End: when(e.EndAt, e.IsAllDay, loc), Status: e.Status,
 		Location: e.Location, Description: description, Truncated: cut, RecurrenceRule: e.RecurrenceRule,
-		ConferenceURL: e.ConferenceURL, Exceptions: len(e.Exceptions), ReadOnly: e.Source != "",
+		ConferenceURL: e.ConferenceURL, Exceptions: len(e.Exceptions),
 	}
 	for _, a := range e.Attendees {
 		out.Attendees = append(out.Attendees, attendee{Email: a.Email, Name: a.Name, Response: a.Response})

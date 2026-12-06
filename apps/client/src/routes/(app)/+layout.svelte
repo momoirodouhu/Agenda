@@ -2,13 +2,12 @@
 	import { onDestroy, onMount, setContext } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { UserMenu, toast, type UserMenuInvitations } from '@facile/muse';
+	import { UserMenu, toast } from '@facile/muse';
 	import { ApiError, backend, type UserProfile, type CalendarItem } from '$lib/backend';
 	import { sortCalendars } from '$lib/calendar-filter.svelte';
 	import HeaderLinks from '$lib/components/HeaderLinks.svelte';
 	import { onLiveChange, startLive } from '$lib/live';
 	import { requestReload } from '$lib/live-reload';
-	import { ideasSpaceId, ideasStore } from '$lib/ideas.svelte';
 	import { rememberLocale, setSessionLocale, t } from '$lib/i18n/index.svelte';
 	import { theme, type ThemePreference } from '$lib/theme.svelte';
 
@@ -17,7 +16,6 @@
 	let user = $state<UserProfile | null>(null);
 	let loaded = $state(false);
 	let calendars = $state<CalendarItem[]>([]);
-	let invitations = $state<UserMenuInvitations | null>(null);
 
 	function setUser(nextUser: UserProfile) {
 		user = nextUser;
@@ -64,9 +62,6 @@
 			loaded = true;
 			followLive();
 			resumeReturn();
-			backend.invitations()
-				.then((b) => (invitations = b.href ? { count: b.count, href: b.href } : null))
-				.catch(() => (invitations = null));
 			backend.syncProfile().then(async (r) => {
 				if (r.synced) {
 					const fresh = await backend.me();
@@ -74,7 +69,6 @@
 				}
 			}).catch(() => {});
 			await refreshCalendars();
-			await ideasStore.load(ideasSpaceId(calendars));
 		} catch (err) {
 			if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
 				keepReturn();
@@ -112,9 +106,9 @@
 	}
 
 	const userMenu = $derived({
+		accountHref: null,
 		settingsHref: '/settings',
-		helpHref: 'https://github.com/FacileStudio/Agenda/tree/main/docs',
-		invitations,
+		helpHref: 'https://github.com/momoirodouhu/Agenda/tree/main/docs',
 		onSignOut: signOut,
 		onLocaleChange: rememberLocale,
 		theme: theme.mode,

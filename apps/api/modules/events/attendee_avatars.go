@@ -3,8 +3,8 @@ package events
 import (
 	"context"
 
-	"github.com/FacileStudio/Agenda/apps/api/schemas"
 	"github.com/FacileStudio/tronc/errors"
+	"github.com/momoirodouhu/Agenda/apps/api/schemas"
 )
 
 // attachAttendeeAvatars sets each attendee's AvatarURL from the Agenda account

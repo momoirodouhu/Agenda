@@ -1,7 +1,7 @@
 /** One merged notice from GET /api/live: what changed during the debounce window. */
-export type LiveChange = { calendars: boolean; events: boolean; activities: boolean };
+export type LiveChange = { calendars: boolean; events: boolean };
 
-type Frame = { calendar_id?: number; calendar?: boolean; activity?: boolean; resync?: boolean };
+type Frame = { calendar_id?: number; calendar?: boolean; resync?: boolean };
 
 const DEBOUNCE_MS = 300;
 const RETRY_MS = [1000, 3000, 10000, 30000];
@@ -18,10 +18,9 @@ export function onLiveChange(fn: (change: LiveChange) => void): () => void {
 
 function queue(frame: Frame) {
 	const everything = frame.resync === true;
-	pending ??= { calendars: false, events: false, activities: false };
+	pending ??= { calendars: false, events: false };
 	pending.calendars ||= everything || frame.calendar === true;
 	pending.events ||= everything || frame.calendar_id !== undefined;
-	pending.activities ||= everything || frame.activity === true;
 	clearTimeout(timer);
 	timer = setTimeout(() => {
 		const change = pending;

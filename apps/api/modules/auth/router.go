@@ -13,7 +13,7 @@ import (
 //
 // Agenda adds none of its own. There is no register or login route, and
 // porte mounts none while an issuer is configured, so sign-in goes through
-// Registre only.
+// OIDC only.
 func RegisterRoutes(router chi.Router, sessions *session.Manager, oidcKit *oidc.Kit) error {
 	return kit.Mount(router, kit.Config{Sessions: sessions, OIDC: oidcKit})
 }

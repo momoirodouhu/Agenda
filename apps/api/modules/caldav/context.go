@@ -3,7 +3,7 @@ package caldav
 import (
 	"context"
 
-	"github.com/FacileStudio/Agenda/apps/api/schemas"
+	"github.com/momoirodouhu/Agenda/apps/api/schemas"
 )
 
 type contextKey int

@@ -3,9 +3,9 @@ package mcp
 import (
 	"context"
 
-	"github.com/FacileStudio/Agenda/apps/api/modules/calendars"
 	mcpkit "github.com/FacileStudio/tronc/mcp"
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
+	"github.com/momoirodouhu/Agenda/apps/api/modules/calendars"
 )
 
 // listCalendars is agenda_list_calendars.
@@ -14,7 +14,7 @@ func (t *toolset) listCalendars(ctx context.Context, req *sdk.CallToolRequest, _
 	if err != nil {
 		return nil, calendarsOutput{}, err
 	}
-	list, err := t.calendars.ListCalendars(ctx, userID, nil)
+	list, err := t.calendars.ListCalendars(ctx, userID)
 	if err != nil {
 		return nil, calendarsOutput{}, mcpkit.Failure(err, "")
 	}
@@ -22,7 +22,7 @@ func (t *toolset) listCalendars(ctx context.Context, req *sdk.CallToolRequest, _
 	for _, c := range list {
 		out.Calendars = append(out.Calendars, calendarSummary{
 			CalendarID: c.ID, Name: c.Name, Color: c.Color, Role: c.Role, Personal: c.IsPersonal,
-			InSpace: c.SpaceID != nil, Description: c.Description,
+			Description: c.Description,
 		})
 	}
 	return nil, out, nil
@@ -34,7 +34,7 @@ func (t *toolset) calendarIDs(ctx context.Context, userID int64, asked []int64) 
 	if len(asked) > 0 {
 		return asked, nil
 	}
-	list, err := t.calendars.ListCalendars(ctx, userID, nil)
+	list, err := t.calendars.ListCalendars(ctx, userID)
 	if err != nil {
 		return nil, mcpkit.Failure(err, "")
 	}
@@ -48,7 +48,7 @@ func (t *toolset) calendarIDs(ctx context.Context, userID int64, asked []int64) 
 // calendarOf is one calendar the user can open, or the zero value when
 // they cannot.
 func (t *toolset) calendarOf(ctx context.Context, userID, calendarID int64) (calendars.CalendarResponse, error) {
-	list, err := t.calendars.ListCalendars(ctx, userID, nil)
+	list, err := t.calendars.ListCalendars(ctx, userID)
 	if err != nil {
 		return calendars.CalendarResponse{}, mcpkit.Failure(err, "")
 	}

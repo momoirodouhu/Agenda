@@ -39,10 +39,10 @@ export const settingsApi = {
 	],
 	'api.password': ['Password', 'Mot de passe', 'Contraseña', 'Passwort'],
 	'api.passwordText': [
-		'You sign in through Facile, so Agenda has no password for you: the API token below stands in for it.',
-		'Vous vous connectez avec Facile, Agenda n’a donc pas de mot de passe pour vous : le token API ci-dessous en tient lieu.',
-		'Inicias sesión con Facile, así que Agenda no tiene contraseña para ti: el token de API de abajo la sustituye.',
-		'Du meldest dich mit Facile an, daher hat Agenda kein Passwort für dich: das API-Token unten ersetzt es.'
+		'You sign in through your identity provider, so Agenda has no password for you: the API token below stands in for it.',
+		'Vous vous connectez via votre fournisseur d’identité, Agenda n’a donc pas de mot de passe pour vous : le token API ci-dessous en tient lieu.',
+		'Inicias sesión con tu proveedor de identidad, así que Agenda no tiene contraseña para ti: el token de API de abajo la sustituye.',
+		'Du meldest dich über deinen Identitätsanbieter an, daher hat Agenda kein Passwort für dich: das API-Token unten ersetzt es.'
 	],
 	'api.tokenRequired': ['API token required', 'Token API requis', 'Token de API necesario', 'API-Token erforderlich'],
 	'api.colAction': ['Action', 'Action', 'Acción', 'Aktion'],

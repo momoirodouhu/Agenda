@@ -5,8 +5,8 @@ import (
 	stderrors "errors"
 	"strings"
 
-	"github.com/FacileStudio/Agenda/apps/api/schemas"
 	"github.com/FacileStudio/tronc/errors"
+	"github.com/momoirodouhu/Agenda/apps/api/schemas"
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"

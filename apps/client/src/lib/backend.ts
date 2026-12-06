@@ -1,8 +1,8 @@
-import { ApiError, createApi, redirectToLogin, type CallOptions } from '@facile/client';
+import { ApiError, requestApi, type CallOptions } from '$lib/api';
 
 export { ApiError };
 
-/** porte's refusal of anything but the person's own browser session on the confirm page. */
+/** Refusal of anything but the person's own browser session on the confirm page. */
 export const OWN_SESSION_REFUSAL = "only the person's own session can confirm actions";
 
 /**
@@ -21,7 +21,6 @@ export function notOwnSession(err: unknown): boolean {
 }
 
 const apiBaseUrl = '/api';
-const api = createApi({ base: apiBaseUrl, onUnauthorized: redirectToLogin });
 
 export type UserProfile = {
 	id: string;
@@ -40,11 +39,9 @@ export type MeResponse = {
 export type CalendarItem = {
 	id: number;
 	owner_id: number;
-	space_id: number | null;
 	name: string;
 	color: string;
 	description: string;
-	echo_url: string;
 	is_personal: boolean;
 	role: string;
 };
@@ -79,10 +76,6 @@ export type AgendaEvent = {
 	status: string;
 	conference_url: string;
 	conference_provider: string;
-	/** The app an event is mirrored from ("opus"), empty for Agenda's own events. */
-	source: string;
-	external_id: string;
-	external_url: string;
 	created_by: EventCreator | null;
 	created_at: string;
 	updated_at: string;
@@ -100,35 +93,6 @@ export type CreateEventRequest = {
 	conference_url?: string;
 	conference_provider?: string;
 	timezone?: string;
-};
-
-/** A Sablier session or Echo call of the signed-in user; end_at is null while it runs. */
-export type Activity = {
-	id: number;
-	source: 'sablier' | 'echo';
-	title: string;
-	start_at: string;
-	end_at: string | null;
-	url: string;
-};
-
-export type SpaceItem = {
-	id: number;
-	name: string;
-	description: string;
-	registre_space_id: string;
-	role: string;
-	created_at: string;
-	updated_at: string;
-};
-
-export type SpaceMember = {
-	user_id: number;
-	email: string;
-	name: string;
-	avatar_url: string;
-	role: string;
-	joined_at: string;
 };
 
 export type ApiTokenStatus = {
@@ -167,92 +131,12 @@ export type PendingAction = {
 	event?: PendingEvent;
 };
 
-/** The pending Registre space invitations for the user menu. `href` is absent when they could not be read. */
-export type InvitationsResponse = {
-	count: number;
-	href?: string;
-};
-
-export type BulleIdea = {
-	id: string;
-	kind: string;
-	title: string;
-	why: string;
-	draft: string;
-	sources: { label: string; ref: string }[] | null;
-	status: string;
-	expires_at: string;
-};
-
-export type IdeasResponse = {
-	ai_access: boolean;
-	upgrade_url?: string;
-	ideas: BulleIdea[];
-	generating: boolean;
-	last_batch_at: string | null;
-};
-
-export type IdeaRunResponse = {
-	id: string;
-	state: 'running' | 'needs_approval' | 'done' | 'failed';
-	summary: string;
-	outputs: { call_id: string; tool: string; url: string; preview: string }[] | null;
-	pending_approvals: { call_id: string; tool: string; args: unknown }[] | null;
-	continue_url: string;
-	started_at?: string;
-};
-
-export type BulleProfile = { name: string; avatar_url: string };
-
-/** What Bulle needs to know of the page a run starts from. */
-export type BullePage = { app: 'agenda'; id: string; title: string; url: string };
-
-export type PlanBlock = {
-	id: number;
-	task_ref: string;
-	task_url: string;
-	title: string;
-	start_at: string;
-	end_at: string;
-	calendar_id: number;
-	reason: string;
-	event_id: number | null;
-};
-
-export type Plan = {
-	id: number;
-	space_id: number | null;
-	title: string;
-	timezone: string;
-	state: 'proposed' | 'applied' | 'dismissed';
-	expired: boolean;
-	warnings: string[];
-	blocks: PlanBlock[];
-	created_at: string;
-	expires_at: string;
-};
-
-export type ApplyPlanResponse = { plan: Plan; events: AgendaEvent[] };
-
-export const REGISTRE_SPACES_URL = 'https://sso.facile.studio/spaces';
-
 /**
- * Where a space is managed. Registre owns every shared space's name, members and roles;
- * Agenda only shows them, so each edit button links here instead.
- */
-export function registreSpaceUrl(registreSpaceId = ''): string {
-	return registreSpaceId ? `${REGISTRE_SPACES_URL}/${encodeURIComponent(registreSpaceId)}` : REGISTRE_SPACES_URL;
-}
-
-const spaceQuery = (spaceId: number | null): string => (spaceId === null ? '' : `?space_id=${spaceId}`);
-
-/**
- * Calls the API through @facile/client's kernel: relative to /api, cookie only, CSRF header
- * on mutations, the tronc error envelope as an ApiError, and a 401 sent to the login page
- * unless the call is quiet. An empty answer reads as {}, as it always has here.
+ * Calls the API relative to /api with same-origin cookies, CSRF header on mutations,
+ * structured ApiError on non-2xx responses, and 401 redirect to /login unless quiet.
  */
 async function apiFetch<T>(path: string, options: RequestInit = {}, call?: CallOptions): Promise<T> {
-	return ((await api<T>(path, options, call)) ?? {}) as T;
+	return ((await requestApi<T>(apiBaseUrl, path, options, call)) ?? {}) as T;
 }
 
 export function resolveFileUrl(path: string) {
@@ -276,9 +160,6 @@ export const backend = {
 			user: normalizeUser(r.user)
 		}));
 	},
-	invitations() {
-		return apiFetch<InvitationsResponse>('/me/invitations');
-	},
 	syncProfile() {
 		return apiFetch<{ synced: boolean }>('/auth/sync-profile', { method: 'POST' });
 	},
@@ -293,67 +174,10 @@ export const backend = {
 		return apiFetch<{ status: string }>(`/mcp/pending/${encodeURIComponent(id)}/dismiss`, { method: 'POST' });
 	},
 
-	listIdeas(spaceId: number | null) {
-		return apiFetch<IdeasResponse>(`/ideas${spaceQuery(spaceId)}`);
+	listCalendars() {
+		return apiFetch<CalendarItem[]>('/calendars/');
 	},
-	generateIdeas(spaceId: number | null) {
-		return apiFetch<{ batch_id: string }>(`/ideas/generate${spaceQuery(spaceId)}`, { method: 'POST' });
-	},
-	runIdea(id: string, spaceId: number | null) {
-		return apiFetch<{ run_id: string }>(`/ideas/${encodeURIComponent(id)}/run${spaceQuery(spaceId)}`, { method: 'POST' });
-	},
-	dismissIdea(id: string) {
-		return apiFetch<object>(`/ideas/${encodeURIComponent(id)}/dismiss`, { method: 'POST' });
-	},
-	ideaRun(runId: string) {
-		return apiFetch<IdeaRunResponse>(`/ideas/runs/${encodeURIComponent(runId)}`);
-	},
-	decideIdea(runId: string, callId: string, approve: boolean) {
-		return apiFetch<object>(`/ideas/runs/${encodeURIComponent(runId)}/approvals/${encodeURIComponent(callId)}`, {
-			method: 'POST',
-			body: JSON.stringify({ approve })
-		});
-	},
-
-	bulleProfile() {
-		return apiFetch<BulleProfile>('/bulle/profile', {}, { quiet: true });
-	},
-	startBulleRun(prompt: string, title: string, page: BullePage | undefined, spaceId: number | null) {
-		return apiFetch<{ run_id: string; session_id: string }>(`/bulle/runs${spaceQuery(spaceId)}`, {
-			method: 'POST',
-			body: JSON.stringify({ prompt, title, page })
-		});
-	},
-	bulleRun(runId: string) {
-		return apiFetch<IdeaRunResponse>(`/bulle/runs/${encodeURIComponent(runId)}`);
-	},
-	decideBulleRun(runId: string, callId: string, approve: boolean) {
-		return apiFetch<object>(`/bulle/runs/${encodeURIComponent(runId)}/approvals/${encodeURIComponent(callId)}`, {
-			method: 'POST',
-			body: JSON.stringify({ approve })
-		});
-	},
-
-	listPlans(state: Plan['state'], limit = 5) {
-		return apiFetch<Plan[]>(`/plans/?${new URLSearchParams({ state, limit: String(limit) })}`);
-	},
-	applyPlan(id: number, blockIds: number[], force: boolean) {
-		return apiFetch<ApplyPlanResponse>(`/plans/${id}/apply`, {
-			method: 'POST',
-			body: JSON.stringify({ block_ids: blockIds, force })
-		});
-	},
-	dismissPlan(id: number) {
-		return apiFetch<Plan>(`/plans/${id}/dismiss`, { method: 'POST' });
-	},
-
-	listCalendars(spaceId?: number) {
-		const params = new URLSearchParams();
-		if (spaceId != null) params.set('space_id', String(spaceId));
-		const qs = params.toString();
-		return apiFetch<CalendarItem[]>(`/calendars/${qs ? `?${qs}` : ''}`);
-	},
-	createCalendar(data: { name: string; color: string; description?: string; echo_url?: string }) {
+	createCalendar(data: { name: string; color: string; description?: string }) {
 		return apiFetch<CalendarItem>('/calendars/', {
 			method: 'POST',
 			body: JSON.stringify(data)
@@ -362,7 +186,7 @@ export const backend = {
 	getCalendar(id: number) {
 		return apiFetch<CalendarItem>(`/calendars/${id}/`);
 	},
-	updateCalendar(id: number, data: { name: string; color: string; description?: string; echo_url?: string }) {
+	updateCalendar(id: number, data: { name: string; color: string; description?: string }) {
 		return apiFetch<CalendarItem>(`/calendars/${id}/`, {
 			method: 'PUT',
 			body: JSON.stringify(data)
@@ -400,9 +224,6 @@ export const backend = {
 			body: JSON.stringify(data)
 		});
 	},
-	listActivities(from: string, to: string) {
-		return apiFetch<Activity[]>(`/activities?${new URLSearchParams({ from, to })}`);
-	},
 	getEvent(eventId: number) {
 		return apiFetch<AgendaEvent>(`/events/${eventId}/`);
 	},
@@ -428,15 +249,5 @@ export const backend = {
 	},
 	deleteApiToken() {
 		return apiFetch<{ deleted: boolean }>('/users/me/api-token', { method: 'DELETE' });
-	},
-
-	listSpaces() {
-		return apiFetch<SpaceItem[]>('/spaces/');
-	},
-	getSpace(id: number) {
-		return apiFetch<SpaceItem>(`/spaces/${id}/`);
-	},
-	listSpaceMembers(spaceId: number) {
-		return apiFetch<SpaceMember[]>(`/spaces/${spaceId}/members`);
 	},
 };

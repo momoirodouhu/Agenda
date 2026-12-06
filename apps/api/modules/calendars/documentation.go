@@ -1,6 +1,6 @@
 package calendars
 
-import documentation "github.com/FacileStudio/Agenda/apps/api/internal/documentation"
+import documentation "github.com/momoirodouhu/Agenda/apps/api/internal/documentation"
 
 var calendarID = documentation.Field{Name: "calendarID", Type: "string", Description: "Calendar ID."}
 
@@ -16,7 +16,7 @@ var Documentation = documentation.Module{
 			Method:       "GET",
 			Path:         "/calendars",
 			Summary:      "List calendars",
-			Description:  "Returns every calendar the user can open: their own, the ones shared with them, and the calendar of each space they belong to. `?space_id=N` keeps only that space's calendar; `?space_id=0` keeps only calendars outside any space.",
+			Description:  "Returns every calendar the user can open: their own and the ones shared with them.",
 			Auth:         "bearer token required",
 			ResponseBody: []CalendarResponse{},
 			Errors:       []documentation.Error{unauthenticated, internalError},

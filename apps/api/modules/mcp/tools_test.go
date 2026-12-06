@@ -5,9 +5,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/FacileStudio/Agenda/apps/api/modules/events"
-	"github.com/FacileStudio/Agenda/apps/api/schemas"
 	"github.com/FacileStudio/tronc/mcp/mcptest"
+	"github.com/momoirodouhu/Agenda/apps/api/modules/events"
+	"github.com/momoirodouhu/Agenda/apps/api/schemas"
 )
 
 // TestListExpandsAndSearches checks a weekly event comes back per

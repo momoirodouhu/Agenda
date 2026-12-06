@@ -10,7 +10,7 @@
 		StatusDot,
 		icons
 	} from '@facile/muse';
-	import { backend, registreSpaceUrl } from '$lib/backend';
+	import { backend } from '$lib/backend';
 	import { t } from '$lib/i18n/index.svelte';
 
 	let oidcEnabled = $state(false);
@@ -100,14 +100,5 @@
 			{t('advanced.openCalendars')}
 		</Button>
 		<Button variant="secondary" href="/settings/tokens" icon={icons.key}>{t('advanced.openApi')}</Button>
-		<Button
-			variant="ghost-danger"
-			href={registreSpaceUrl()}
-			target="_blank"
-			rel="noopener"
-			icon={icons.warning}
-		>
-			{t('advanced.leaveSpace')}
-		</Button>
 	</DangerZone>
 </div>

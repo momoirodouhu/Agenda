@@ -1,8 +1,8 @@
 package events
 
 import (
-	"github.com/FacileStudio/Agenda/apps/api/schemas"
 	"github.com/FacileStudio/tronc/errors"
+	"github.com/momoirodouhu/Agenda/apps/api/schemas"
 )
 
 // updateZone is the zone an update anchors the event in: the one the request

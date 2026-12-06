@@ -2,12 +2,13 @@
 	import { ForDevelopers, icons, type DeveloperRow } from '@facile/muse';
 	import { t } from '$lib/i18n/index.svelte';
 
+	const origin = typeof location === 'undefined' ? '' : location.origin;
+
 	const rows: DeveloperRow[] = $derived([
-		{ icon: icons.refresh, title: 'CalDAV', text: t('landing.dev.caldav') },
-		{ kind: 'cli', text: t('landing.dev.cli'), command: 'kit add agenda' },
-		{ kind: 'api', text: t('landing.dev.api'), href: 'https://agenda.facile.studio/docs' },
-		{ kind: 'mcp', text: t('landing.dev.mcp') },
-		{ kind: 'source', text: t('landing.dev.source'), href: 'https://github.com/FacileStudio/Agenda' }
+		{ icon: icons.refresh, title: 'CalDAV', text: t('landing.dev.caldav', { origin }) },
+		{ kind: 'api', text: t('landing.dev.api'), href: `${origin}/docs` },
+		{ kind: 'mcp', text: t('landing.dev.mcp', { origin }) },
+		{ kind: 'source', text: t('landing.dev.source'), href: 'https://github.com/momoirodouhu/Agenda' }
 	]);
 </script>
 

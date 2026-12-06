@@ -17,6 +17,35 @@ export const settings = {
 	'settings.tab.members': ['Members', 'Membres', 'Miembros', 'Mitglieder'],
 	'settings.tab.advanced': ['Advanced', 'Avancé', 'Avanzado', 'Erweitert'],
 	'profile.sync': ['Sync SSO profile', 'Sync. profil SSO', 'Sincronizar perfil SSO', 'SSO-Profil synchronisieren'],
+	'profile.description': [
+		'Your name, photo and email come from your identity provider.',
+		'Votre nom, votre photo et votre e-mail proviennent de votre fournisseur d’identité.',
+		'Tu nombre, tu foto y tu correo provienen de tu proveedor de identidad.',
+		'Dein Name, Foto und E-Mail stammen von deinem Identitätsanbieter.'
+	],
+	'preferences.description': [
+		'Language and appearance for this browser.',
+		'Langue et apparence pour ce navigateur.',
+		'Idioma y apariencia para este navegador.',
+		'Sprache und Darstellung für diesen Browser.'
+	],
+	'preferences.language': ['Language', 'Langue', 'Idioma', 'Sprache'],
+	'preferences.languageHint': [
+		'Language used in Agenda.',
+		'Langue utilisée dans Agenda.',
+		'Idioma utilizado en Agenda.',
+		'In Agenda verwendete Sprache.'
+	],
+	'preferences.theme': ['Theme', 'Thème', 'Tema', 'Design'],
+	'preferences.themeHint': [
+		'Follow your system or pick light or dark.',
+		'Suivre le système ou choisir clair ou sombre.',
+		'Seguir el sistema o elegir claro u oscuro.',
+		'System folgen oder Hell bzw. Dunkel wählen.'
+	],
+	'theme.system': ['System', 'Système', 'Sistema', 'System'],
+	'theme.light': ['Light', 'Clair', 'Claro', 'Hell'],
+	'theme.dark': ['Dark', 'Sombre', 'Oscuro', 'Dunkel'],
 	'profile.syncing': ['Syncing…', 'Synchronisation…', 'Sincronizando…', 'Synchronisiere…'],
 	'profile.synced': [
 		'Profile synced from SSO.',

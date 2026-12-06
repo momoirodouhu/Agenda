@@ -9,9 +9,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/FacileStudio/Agenda/apps/api/schemas"
 	"github.com/FacileStudio/porte/kit"
 	"github.com/FacileStudio/tronc/testdb"
+	"github.com/momoirodouhu/Agenda/apps/api/schemas"
 
 	"github.com/go-chi/chi/v5"
 	"gorm.io/gorm"

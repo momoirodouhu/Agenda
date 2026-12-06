@@ -3,13 +3,8 @@ package schemas
 import "gorm.io/gorm"
 
 // CalendarRoleExpr is the caller's role on the calendar aliased c, bound to
-// the named parameter @user, or NULL when they have no access. A space's
-// calendar follows space membership alone: owners and admins administer it,
-// members write to it. Any other calendar follows ownership and its shares.
+// the named parameter @user, or NULL when they have no access.
 const CalendarRoleExpr = `CASE
-	WHEN c.space_id IS NOT NULL THEN (
-		SELECT CASE sm.role WHEN 'member' THEN 'writer' ELSE 'admin' END
-		FROM space_members sm WHERE sm.space_id = c.space_id AND sm.user_id = @user)
 	WHEN c.owner_id = @user THEN 'owner'
 	ELSE (SELECT cm.role FROM calendar_members cm WHERE cm.calendar_id = c.id AND cm.user_id = @user)
 END`

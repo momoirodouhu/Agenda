@@ -35,10 +35,10 @@ root because their URLs are held outside this repo:
 | `/dav`, `/.well-known/caldav` | External CalDAV clients, and RFC 6764 for the well-known path |
 | `/files/*` | `users.avatar_url` rows already stored as `/files/avatars/...` |
 | `/health`, `/ready` | `tronc/health.Mount`, which registers them at both the root and `/api` |
-| `/auth/oidc/callback` | Authentik's registered redirect URI, pinned by `OIDC_REDIRECT_URL` |
+| `/auth/oidc/callback` | the OIDC provider's registered redirect URI, pinned by `OIDC_REDIRECT_URL` |
 
 The legacy OIDC callback is a 302 to `/api/auth/oidc/callback`, keeping an existing
-Authentik registration working without moving the rest of the API.
+OIDC client registration working without moving the rest of the API.
 
 `main_test.go` asserts this: `TestEveryCalledURLIsRouted` walks a list of the URLs the
 client calls and fails if one no longer matches a route,
@@ -53,10 +53,10 @@ you add an endpoint.
 |---|---|---|
 | Entrypoint | `apps/api/main.go` | Config, DB, migrations, OIDC token migration, router, graceful shutdown |
 | Router | `tronc/httpx.NewRouter` | Chi router with the suite's logging, recovery, and CORS middleware |
-| Modules | `apps/api/modules/*` | `auth`, `calendars`, `events`, `spaces`, `users`, `settings`, `caldav` |
-| Schemas | `apps/api/schemas` | Ten GORM models, the query layer, plus `MigrateWithIssuer` and the boot data steps |
+| Modules | `apps/api/modules/*` | `auth`, `calendars`, `events`, `users`, `settings`, `live`, `mcp`, `caldav` |
+| Schemas | `apps/api/schemas` | GORM models, the query layer, plus `Migrate` / `MigrateWithLogger` |
 | Migrations | `apps/api/migrations` | Ordered goose SQL, embedded and applied at boot by `tronc/migrate` |
-| Internal | `apps/api/internal/*` | `database`, `middleware`, `env`, `crypto`, `plans`, `pool`, `documentation` |
+| Internal | `apps/api/internal/*` | `database`, `middleware`, `env`, `crypto`, `live`, `documentation` |
 | Client | `apps/client` | SvelteKit 5 with `adapter-static` and `fallback: index.html` |
 
 Six modules register under `/api`; `caldav` registers at the root.
@@ -74,8 +74,7 @@ the request arrived over TLS or carries `X-Forwarded-Proto: https`.
 
 Gzip is applied to the SPA handler alone, not to the API.
 
-Rate limits are per-route: 3 requests per minute on `POST /api/auth/register`, 10 on
-`POST /api/auth/login`, and 100 on the CalDAV endpoint.
+Rate limits are per-route: 100 requests per minute on the CalDAV endpoint.
 
 ## Authentication
 
@@ -88,7 +87,7 @@ gone answers 401 `invalid auth token`. `kit.Mount` registers porte's routes unde
 
 The kit's rules apply: a verified email links an existing account unless it already holds
 a subject of the same issuer, and the stored email is rewritten at sign-in only when
-Registre marks it verified.
+the OIDC provider marks it verified.
 
 CalDAV keeps its own check (`modules/caldav/handler.go`): the session cookie, or HTTP
 Basic with the account's email and an API token, which porte verifies as a labelled
@@ -96,13 +95,12 @@ session.
 
 ### Erasure
 
-When Registre erases a person, `porte/directory` calls `spaces.Deletions.ErasePerson`. It
-runs the kit's `EraseAccount`, whose `EraseData` (`modules/auth/store.go`) deletes the
-personal calendars with their events, attendees and shares, the person's own shares,
-attendances, space memberships and pending MCP actions, and clears their authorship of
-events in other calendars, all in the transaction that deletes the `users` row. The
-uploaded avatar file goes after the commit. `TestErasePersonDeletesPersonalDataAndKeepsSharedEvents`
-asserts no row references the person afterwards.
+`EraseData` (`modules/auth/store.go`) deletes the personal calendars with their events,
+attendees and shares, the person's own shares, attendances, and pending MCP actions, and
+clears their authorship of events in other calendars, all in the transaction that deletes
+the `users` row. The uploaded avatar file goes after the commit.
+`TestErasePersonDeletesPersonalDataAndKeepsSharedEvents` asserts no row references the
+person afterwards.
 
 ### OIDC
 
@@ -121,10 +119,7 @@ Register and login do not exist: porte mounts no password routes while an issuer
 ### Encryption at rest
 
 When `ENCRYPTION_KEY` is set, `crypto.DeriveKey` takes its SHA-256 and uses the result as
-an AES-256-GCM key for the OIDC access and refresh tokens stored on the user row. On every
-boot, `crypto.MigrateOIDCTokens` scans for plaintext tokens and encrypts them in place, so
-turning the key on later back-fills existing rows. The migration is best-effort: a failure
-logs a warning and startup continues.
+an AES-256-GCM key for the OIDC access and refresh tokens stored on the user row.
 
 ## Data model
 
@@ -134,13 +129,10 @@ logs a warning and startup continues.
 | `sessions` | `token` PK (hashed), `user_id`, `expires_at` | 30-day sessions |
 | `api_tokens` | `token` PK (hashed), `user_id`, `name` | One long-lived token per user; also accepted as a CalDAV password |
 | `app_settings` | single row `id = 1`, `encryption_key` | Surfaced through `/api/settings` as a boolean only |
-| `spaces` | `id`, `name`, `description`, `registre_space_id` unique | Name and members follow Registre (`modules/spaces/apply.go`) |
-| `space_members` | unique `(space_id, user_id)`, `role` | Cascades on delete of either side |
-| `calendars` | `id`, `owner_id`, `space_id`, `cal_dav_path`, `slug`, `name`, `color`, `is_personal`, `sync_token` | `echo_url` holds a per-calendar conference URL |
+| `calendars` | `id`, `owner_id`, `cal_dav_path`, `slug`, `name`, `color`, `is_personal`, `sync_token` | Personal or shared calendar |
 | `calendar_members` | unique `(calendar_id, user_id)`, `role` | Roles are `reader`, `writer`, `admin` |
 | `events` | `id`, unique `(uid, calendar_id)`, `etag`, `sequence`, `start_at`, `end_at`, `raw_ics` | Also `is_all_day`, `recurrence_rule`, `status`, `conference_url`, `conference_provider` |
 | `event_attendees` | `event_id`, `user_id`, `email`, `response` | `response` is `needs-action`, `accepted`, `declined`, or `tentative` |
-| `activities` | unique `(source, external_id, user_id)`, `start_at`, `end_at` | Sablier sessions and Echo calls of one user; `end_at` is NULL while running. Never events: CalDAV and space calendars do not see them |
 
 The schema is the ordered SQL under `apps/api/migrations/`, applied at boot by `tronc/migrate`
 behind a Postgres advisory lock. `00001_baseline.sql` is the production schema GORM
@@ -149,25 +141,15 @@ normalized dump of the whole set. The GORM structs no longer create anything:
 `TestGORMModelsMatchTheMigratedSchema` fails when a struct names a column the migrations do
 not create, or a type its field cannot hold.
 
-After the migrations, `schemas.Reconcile` runs the idempotent data steps the old boot code
-ran, in the same order: the avatar column backfill, one calendar per space
-(`SyncSpaceCalendars`), emptying the legacy per-user "Opus tasks" calendars into each owner's
-personal calendar (`moveOpusTaskCalendars`, a no-op once they are gone), and `AdoptPorte` (the local identity re-key, the pre-porte session and
-API token carry-over, the password and OIDC subject adoption, the Registre picture backfill).
-`crypto.MigrateOIDCTokens` follows when `ENCRYPTION_KEY` is set.
-
 ### Live updates
 
-Triggers on `events`, `calendars`, `calendar_members`, `space_members` and `activities`
-(migration 00004) call `pg_notify('agenda_changes', …)` with `e:<calendar id>`,
-`c:<calendar id>` or `u:<user id>`, so every writer is covered: the API, CalDAV, MCP, the
-Opus mirror, erasure and raw SQL. A calendars update that only bumps `sync_token` stays
-silent. `internal/live` holds one dedicated pgx connection that LISTENs, reconnecting with a
-doubling backoff and sending a resync after each reconnect, and fans every notice out to the
-open `GET /api/live` streams. Each stream filters with `schemas.LoadCalendarAccess`, cached per
-calendar and refreshed on every `c:` notice, so a user only hears about calendars they can read
-and about their own activities. The stream lifts the server's read and write deadlines, writes
-a heartbeat every 25 seconds, ends after 30 minutes, and closes when shutdown starts.
+`internal/live` holds one dedicated pgx connection that LISTENs on `pg_notify('agenda_changes', …)`
+with `e:<calendar id>` or `c:<calendar id>`, reconnecting with a doubling backoff and sending
+a resync after each reconnect, and fans every notice out to the open `GET /api/live` streams.
+Each stream filters with `schemas.LoadCalendarAccess`, cached per calendar and refreshed on
+every `c:` notice, so a user only hears about calendars they can read. The stream lifts the
+server's read and write deadlines, writes a heartbeat every 25 seconds, ends after 30
+minutes, and closes when shutdown starts.
 
 Two columns exist for CalDAV round-trip fidelity: `events.raw_ics` keeps the original
 iCalendar payload a client sent, and `calendars.sync_token` is bumped on every event
@@ -204,13 +186,3 @@ connects a CalDAV client. iOS 18.4 and later percent-encode
 
 The vendored go-webdav copy carries local patches. They are documented in
 [development.md](development.md#the-vendored-go-webdav-patch).
-
-## Cross-app integration
-
-Logs ship to Journal when both `JOURNAL_URL` and `JOURNAL_TOKEN` are set; the Journal SDK
-wraps the `slog` handler. With `ANTENNE_URL` set, `internal/pool` joins the Antenne pool:
-it mirrors Opus tasks into the space or personal calendar they belong to, records Sablier
-sessions and Echo calls as `activities`, and drains `antenne_outbox`, where
-`internal/bus` queues every calendar and event change in the write's transaction (see
-[configuration.md](configuration.md#antenne-pool)). Identity federation goes through
-Registre over OIDC like the rest of the suite.

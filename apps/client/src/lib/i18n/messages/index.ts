@@ -1,8 +1,6 @@
 import type { Catalogs, Message } from '@facile/muse';
-import { bulle } from './bulle';
 import { calendar } from './calendar';
 import { event } from './event';
-import { ideas } from './ideas';
 import { landing } from './landing';
 import { pending } from './pending';
 import { recurrence } from './recurrence';
@@ -15,10 +13,8 @@ import type { Row } from '../row';
 const rows = {
 	...shell,
 	...landing,
-	...bulle,
 	...calendar,
 	...event,
-	...ideas,
 	...recurrence,
 	...settings,
 	...settingsApi,

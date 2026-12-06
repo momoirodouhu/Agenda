@@ -7,8 +7,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/FacileStudio/antenne-client/go/outbox"
-
 	"github.com/FacileStudio/tronc/testdb"
 	"gorm.io/gorm"
 )
@@ -84,8 +82,8 @@ func baselineUp(t *testing.T) string {
 // version through every migration in order.
 func TestUpBuildsAnEmptyDatabase(t *testing.T) {
 	db := openSchema(t, "agenda_migrations_fresh", runUp)
-	if got := appliedVersions(t, db); !slices.Equal(got, []int64{1, 2, 3, 4, 5}) {
-		t.Fatalf("applied versions %v, want [1 2 3 4 5]", got)
+	if got := appliedVersions(t, db); !slices.Equal(got, []int64{1, 2}) {
+		t.Fatalf("applied versions %v, want [1 2]", got)
 	}
 	if got := columnDefault(t, db, "users", "created_at"); got != "now()" {
 		t.Fatalf("users.created_at default %q, want now()", got)
@@ -126,7 +124,7 @@ func assertStampsLegacy(t *testing.T, prefix, ledger string) {
 		if err := db.Exec(up).Error; err != nil {
 			return err
 		}
-		return db.Exec(`INSERT INTO users (email, name, locale, created_at) VALUES ('ada@facile.studio', 'Ada', 'fr', '2026-01-02T03:04:05Z')`).Error
+		return db.Exec(`INSERT INTO users (email, name, locale, created_at) VALUES ('ada@example.com', 'Ada', 'fr', '2026-01-02T03:04:05Z')`).Error
 	})
 	if columnDefault(t, db, "users", "created_at") != "" {
 		t.Fatal("the legacy schema already has the defaults migration")
@@ -135,8 +133,8 @@ func assertStampsLegacy(t *testing.T, prefix, ledger string) {
 	if err := runUp(db); err != nil {
 		t.Fatalf("up on a legacy database: %v", err)
 	}
-	if got := appliedVersions(t, db); !slices.Equal(got, []int64{1, 2, 3, 4, 5}) {
-		t.Fatalf("applied versions %v, want the stamped baseline then 2 to 5", got)
+	if got := appliedVersions(t, db); !slices.Equal(got, []int64{1, 2}) {
+		t.Fatalf("applied versions %v, want [1 2]", got)
 	}
 	if got := columnDefault(t, db, "users", "created_at"); got != "now()" {
 		t.Fatalf("users.created_at default %q, want now()", got)
@@ -145,22 +143,10 @@ func assertStampsLegacy(t *testing.T, prefix, ledger string) {
 		Name   string
 		Locale string
 	}
-	if err := db.Raw(`SELECT name, locale FROM users WHERE email = 'ada@facile.studio'`).Scan(&kept).Error; err != nil {
+	if err := db.Raw(`SELECT name, locale FROM users WHERE email = 'ada@example.com'`).Scan(&kept).Error; err != nil {
 		t.Fatalf("read the row: %v", err)
 	}
 	if kept.Name != "Ada" || kept.Locale != "fr" {
 		t.Fatalf("the existing row changed: %+v", kept)
-	}
-}
-
-// TestOutboxMigrationIsTheLibrarys checks 00003 is antenne-client's outbox
-// migration byte for byte, so the table is the one the drainer queries.
-func TestOutboxMigrationIsTheLibrarys(t *testing.T) {
-	raw, err := fs.ReadFile(FS, "00003_antenne_outbox.sql")
-	if err != nil {
-		t.Fatalf("read 00003: %v", err)
-	}
-	if string(raw) != outbox.Migration {
-		t.Fatal("00003_antenne_outbox.sql differs from outbox.Migration; copy the library's migration again")
 	}
 }

@@ -3,9 +3,8 @@ package events
 import (
 	"context"
 
-	"github.com/FacileStudio/Agenda/apps/api/schemas"
-	"github.com/FacileStudio/antenne-client/go/envelope"
 	"github.com/FacileStudio/tronc/errors"
+	"github.com/momoirodouhu/Agenda/apps/api/schemas"
 
 	"gorm.io/gorm"
 )
@@ -33,7 +32,7 @@ func (s *Service) CreateBatch(
 		if err := s.checkCalendarWriteAccess(ctx, userID, items[i].CalendarID); err != nil {
 			return nil, err
 		}
-		evt, err := s.newEvent(ctx, items[i].CalendarID, &userID, &items[i].Request, "", "")
+		evt, err := s.newEvent(items[i].CalendarID, &userID, &items[i].Request)
 		if err != nil {
 			return nil, err
 		}
@@ -43,9 +42,6 @@ func (s *Service) CreateBatch(
 		ids := make([]int64, len(rows))
 		for i, evt := range rows {
 			if err := tx.Create(evt).Error; err != nil {
-				return errors.Internal("failed to create event", err)
-			}
-			if err := s.outbox.Event(tx, envelope.ActionCreated, evt, userID); err != nil {
 				return errors.Internal("failed to create event", err)
 			}
 			ids[i] = evt.ID

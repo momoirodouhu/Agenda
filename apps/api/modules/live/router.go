@@ -5,8 +5,8 @@ package live
 import (
 	"log/slog"
 
-	"github.com/FacileStudio/Agenda/apps/api/internal/live"
-	"github.com/FacileStudio/Agenda/apps/api/modules/auth"
+	"github.com/momoirodouhu/Agenda/apps/api/internal/live"
+	"github.com/momoirodouhu/Agenda/apps/api/modules/auth"
 
 	"github.com/go-chi/chi/v5"
 )

@@ -40,9 +40,9 @@ export function visibleCalendars(calendars: CalendarItem[]): CalendarItem[] {
 	return calendars.filter((c) => c.id === id);
 }
 
-/** Space calendars first, then personal ones, each by name. */
+/** Personal calendars first, then shared ones, each by name. */
 export function sortCalendars(calendars: CalendarItem[]): CalendarItem[] {
 	return [...calendars].sort(
-		(a, b) => Number(!a.space_id) - Number(!b.space_id) || compareNames(a.name, b.name)
+		(a, b) => Number(b.is_personal) - Number(a.is_personal) || compareNames(a.name, b.name)
 	);
 }

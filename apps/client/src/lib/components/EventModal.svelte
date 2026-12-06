@@ -14,7 +14,6 @@
 		icons
 	} from '@facile/muse';
 	import { resolveFileUrl, type AgendaEvent, type CalendarItem, type CreateEventRequest } from '$lib/backend';
-	import { roomName } from '$lib/room-name';
 	import { buildRule, parseRule, type Recurrence } from '$lib/recurrence';
 	import RecurrenceField from '$lib/components/RecurrenceField.svelte';
 	import { t } from '$lib/i18n/index.svelte';
@@ -46,12 +45,10 @@
 	const choices = $derived(
 		calendars.filter((c) => c.role !== 'reader' || c.id === event?.calendar_id)
 	);
-	const spaceChoices = $derived(choices.filter((c) => c.space_id));
-	const personalChoices = $derived(choices.filter((c) => !c.space_id));
 
 	function pickDefault() {
 		if (defaultCalendarId && choices.some((c) => c.id === defaultCalendarId)) return defaultCalendarId;
-		return (personalChoices.find((c) => c.is_personal) ?? choices[0])?.id ?? 0;
+		return (choices.find((c) => c.is_personal) ?? choices[0])?.id ?? 0;
 	}
 
 	function splitDT(iso: string) {
@@ -186,17 +183,10 @@
 	}
 
 	const selectedCalendar = $derived(calendars.find((c) => c.id === calendarId));
-	const echoAvailable = $derived(!!selectedCalendar?.echo_url);
 
-	function toggleConference() {
-		if (conferenceUrl) {
-			conferenceUrl = '';
-			conferenceProvider = '';
-		} else if (selectedCalendar?.echo_url) {
-			const uid = event?.uid ?? crypto.randomUUID().replace(/-/g, '');
-			conferenceUrl = `${selectedCalendar.echo_url.replace(/\/$/, '')}/${roomName(uid)}`;
-			conferenceProvider = 'Echo';
-		}
+	function clearConference() {
+		conferenceUrl = '';
+		conferenceProvider = '';
 	}
 
 	async function handleSave() {
@@ -277,20 +267,9 @@
 					value={String(calendarId)}
 					onchange={(e) => (calendarId = Number(e.currentTarget.value))}
 				>
-					{#if spaceChoices.length > 0}
-						<optgroup label={t('event.groupSpaces')}>
-							{#each spaceChoices as cal (cal.id)}
-								<option value={String(cal.id)}>{cal.name}</option>
-							{/each}
-						</optgroup>
-					{/if}
-					{#if personalChoices.length > 0}
-						<optgroup label={t('event.groupPersonal')}>
-							{#each personalChoices as cal (cal.id)}
-								<option value={String(cal.id)}>{cal.name}</option>
-							{/each}
-						</optgroup>
-					{/if}
+					{#each choices as cal (cal.id)}
+						<option value={String(cal.id)}>{cal.name}</option>
+					{/each}
 				</Select>
 			</div>
 		</Field>
@@ -343,45 +322,34 @@
 			<Input type="text" placeholder={t('event.locationPlaceholder')} bind:value={location} />
 		</Field>
 
-		{#if echoAvailable || conferenceUrl}
+		{#if conferenceUrl}
 			<div class="flex flex-col gap-1.5">
 				<span class="text-fc-sm text-fc-fg">{t('event.video')}</span>
-				{#if conferenceUrl}
-					<div class="flex items-center gap-2 rounded-fc-md bg-fc-surface px-3 py-2">
-						<iconify-icon
-							icon="solar:videocamera-record-linear"
-							width="18"
-							height="18"
-							class="block size-4.5 shrink-0 text-fc-fg-muted"
-						></iconify-icon>
-						<a
-							href={conferenceUrl}
-							target="_blank"
-							rel="noopener"
-							class="min-w-0 flex-1 truncate text-fc-sm text-fc-fg underline underline-offset-2"
-						>
-							{conferenceUrl}
-						</a>
-						<Tooltip text={t('event.videoRemove')} describe={false} class="contents">
-							<Button
-								variant="ghost"
-								size="sm"
-								icon={icons.close}
-								aria-label={t('event.videoRemove')}
-								onclick={toggleConference}
-							/>
-						</Tooltip>
-					</div>
-				{:else}
-					<Button
-						variant="secondary"
+				<div class="flex items-center gap-2 rounded-fc-md bg-fc-surface px-3 py-2">
+					<iconify-icon
 						icon="solar:videocamera-record-linear"
-						class="w-full justify-start"
-						onclick={toggleConference}
+						width="18"
+						height="18"
+						class="block size-4.5 shrink-0 text-fc-fg-muted"
+					></iconify-icon>
+					<a
+						href={conferenceUrl}
+						target="_blank"
+						rel="noopener"
+						class="min-w-0 flex-1 truncate text-fc-sm text-fc-fg underline underline-offset-2"
 					>
-						{t('event.videoAdd')}
-					</Button>
-				{/if}
+						{conferenceUrl}
+					</a>
+					<Tooltip text={t('event.videoRemove')} describe={false} class="contents">
+						<Button
+							variant="ghost"
+							size="sm"
+							icon={icons.close}
+							aria-label={t('event.videoRemove')}
+							onclick={clearConference}
+						/>
+					</Tooltip>
+				</div>
 			</div>
 		{/if}
 

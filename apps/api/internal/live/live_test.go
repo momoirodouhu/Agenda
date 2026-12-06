@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/FacileStudio/Agenda/apps/api/internal/live"
-	"github.com/FacileStudio/Agenda/apps/api/schemas"
 	"github.com/FacileStudio/tronc/testdb"
+	"github.com/momoirodouhu/Agenda/apps/api/internal/live"
+	"github.com/momoirodouhu/Agenda/apps/api/schemas"
 
 	"gorm.io/gorm"
 )
@@ -109,7 +109,6 @@ func waitListening(t *testing.T, db *gorm.DB, s stream) {
 }
 
 func inCalendar(f live.Frame) bool { return f.CalendarID == calendarID && !f.Calendar }
-func isActivity(f live.Frame) bool { return f.Activity }
 
 func TestTriggersReachOnlyUsersWhoCanReadTheCalendar(t *testing.T) {
 	db, alice, bob := openStreams(t)
@@ -129,10 +128,6 @@ func TestTriggersReachOnlyUsersWhoCanReadTheCalendar(t *testing.T) {
 	bob.next(t, func(f live.Frame) bool { return f.CalendarID == calendarID && f.Calendar })
 	db.Exec(`UPDATE events SET title = 'Renamed' WHERE uid = 'raw-1'`)
 	bob.next(t, inCalendar)
-
-	db.Create(&schemas.Activity{UserID: aliceID, Source: "echo", ExternalID: "c1", StartAt: time.Now()})
-	alice.next(t, isActivity)
-	bob.none(t, isActivity)
 }
 
 func TestParseChangeRejectsUnknownPayloads(t *testing.T) {

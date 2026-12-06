@@ -10,11 +10,6 @@ ALTER TABLE calendars ALTER COLUMN updated_at SET DEFAULT now();
 ALTER TABLE event_attendees ALTER COLUMN created_at SET DEFAULT now();
 ALTER TABLE events ALTER COLUMN created_at SET DEFAULT now();
 ALTER TABLE events ALTER COLUMN updated_at SET DEFAULT now();
-ALTER TABLE external_versions ALTER COLUMN updated_at SET DEFAULT now();
-ALTER TABLE forfait_state ALTER COLUMN updated_at SET DEFAULT now();
-ALTER TABLE space_members ALTER COLUMN joined_at SET DEFAULT now();
-ALTER TABLE spaces ALTER COLUMN created_at SET DEFAULT now();
-ALTER TABLE spaces ALTER COLUMN updated_at SET DEFAULT now();
 
 ALTER TABLE users
     ALTER COLUMN created_at SET DEFAULT now(),
@@ -39,11 +34,6 @@ ALTER TABLE users
     ALTER COLUMN oidc_token_expiry DROP DEFAULT,
     ALTER COLUMN profile_synced_at DROP DEFAULT;
 
-ALTER TABLE spaces ALTER COLUMN updated_at DROP DEFAULT;
-ALTER TABLE spaces ALTER COLUMN created_at DROP DEFAULT;
-ALTER TABLE space_members ALTER COLUMN joined_at DROP DEFAULT;
-ALTER TABLE forfait_state ALTER COLUMN updated_at DROP DEFAULT;
-ALTER TABLE external_versions ALTER COLUMN updated_at DROP DEFAULT;
 ALTER TABLE events ALTER COLUMN updated_at DROP DEFAULT;
 ALTER TABLE events ALTER COLUMN created_at DROP DEFAULT;
 ALTER TABLE event_attendees ALTER COLUMN created_at DROP DEFAULT;

@@ -3,7 +3,7 @@ package events
 import (
 	"net/http"
 
-	"github.com/FacileStudio/Agenda/apps/api/modules/auth"
+	"github.com/momoirodouhu/Agenda/apps/api/modules/auth"
 
 	"github.com/go-chi/chi/v5"
 )

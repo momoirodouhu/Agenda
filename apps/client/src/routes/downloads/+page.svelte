@@ -1,8 +1,9 @@
 <script lang="ts">
-	import { DownloadSection, LandingFooter, LandingHeader, SignInWithFacile } from '@facile/muse';
+	import { Button, DownloadSection, LandingHeader } from '@facile/muse';
+	import AppFooter from '$lib/components/AppFooter.svelte';
 	import { backend } from '$lib/backend';
 	import { CHECKSUMS_HREF, RELEASES_HREF, cliCommands } from '$lib/downloads';
-	import { rememberLocale, t } from '$lib/i18n/index.svelte';
+	import { t } from '$lib/i18n/index.svelte';
 
 	const commands = $derived(cliCommands());
 </script>
@@ -14,7 +15,7 @@
 <div class="min-h-dvh overflow-x-clip bg-fc-page text-fc-fg">
 	<LandingHeader appName="Agenda" icon="solar:calendar-add-bold-duotone" skipHref="#main">
 		{#snippet actions()}
-			<SignInWithFacile href="{backend.apiBaseUrl}/auth/oidc" />
+			<Button href="{backend.apiBaseUrl}/auth/oidc">{t('login.signIn')}</Button>
 		{/snippet}
 	</LandingHeader>
 
@@ -24,10 +25,9 @@
 		<DownloadSection class="mt-10" {commands} releasesHref={RELEASES_HREF} checksumsHref={CHECKSUMS_HREF} />
 	</main>
 
-	<LandingFooter
+	<AppFooter
 		appName="Agenda"
 		icon="solar:calendar-add-bold-duotone"
 		tagline={t('login.tagline')}
-		legal={{ onLocaleChange: rememberLocale }}
 	/>
 </div>

@@ -7,63 +7,30 @@ in this repo you must not regenerate blindly.
 
 | Tool | Version | Why |
 |---|---|---|
-| Go | 1.24 | `apps/api/go.mod` declares `go 1.24.0`; `mise.toml` pins `go = "1.24"` |
+| Go | 1.26 | `apps/api/go.mod` declares `go 1.26.11`; `mise.toml` pins `go = "1.26"` |
 | Bun | any recent | Client package manager and dev server |
 | Docker | any recent | Postgres 16 for local development |
-| casier | any recent | The development configuration. `curl -fsSL https://raw.githubusercontent.com/FacileStudio/casier-cli/main/install.sh \| bash`, then `casier login` |
 | mise | optional | Runs the tasks below; each is a one-line shell command you can run by hand |
 
 ## Setup
 
 ```sh
-casier login
 mise run hooks
 mise run install
 mise run db
 ```
 
-`casier login` opens a browser for the SSO round trip and stores the token in the keychain;
-Casier is `SSO_ONLY`, so there is no password path and no token to paste. `mise run hooks`
-installs `lefthook.yml`'s hooks: the suite's shared commit hooks and a pre-push that runs
-`scripts/check.sh` and `filet gate .` (filet's rules, then douane).
+`mise run hooks` installs `lefthook.yml`'s hooks: a pre-push hook that runs `scripts/check.sh`.
 `mise run install` runs `bun install --frozen-lockfile` in `apps/client`.
 
-`mise run db` is `casier run -- docker compose -f docker-compose.yml -f
-docker-compose.dev.yml up db -d`. Two things are going on there: the `db` service takes
-`POSTGRES_USER`/`POSTGRES_PASSWORD` from `DB_USER`/`DB_PASSWORD`, which live in Casier now
-rather than in a `.env`, and the dev overlay is what publishes a host port — the production
-compose deliberately publishes none. The overlay maps **5442**, not 5432, so it cannot
-collide with a system Postgres or another Facile app's.
+`mise run db` runs `docker compose -f docker-compose.yml -f docker-compose.dev.yml up db -d`.
+The dev overlay maps **5442**, not 5432, so it cannot collide with a Postgres already
+listening on the default port.
 
 ## Running
 
 The API takes configuration from the process environment — **there is no `.env` loading in
-the Go code** and there is no `apps/api/.env.example`. That is exactly the shape
-[Casier](https://casier.facile.studio) fits, so it is where this repo's environment lives:
-
-```sh
-mise run dev
-```
-
-`casier.yml` pins the repo to the `agenda` project, `dev` environment, so `casier run`
-injects the variables straight into the process. It is network-first with a last-known-good
-cache, so a Casier outage degrades to the previous values with a warning rather than to an
-empty environment — `mise run dev-offline` forces the cached path. `mise run secrets` lists
-what is stored, and `mise run check-secrets` (`casier check .env.example`) exits 1 if Casier
-is missing a key the example declares.
-
-The `dev` environment carries both the `DB_*` parts and a `DATABASE_URL`, which looks
-redundant and is not. The `DB_*` values are what `docker-compose.yml` feeds to Postgres, so
-one set configures both sides; `resolveDatabaseURL`, meanwhile, short-circuits on
-`DATABASE_URL`. Storing it too is what stops an unrelated `DATABASE_URL` left in your shell
-— a shell-env manager exports one — from silently winning over Casier and pointing the API
-at a database that is not this one. Both spellings describe the same server,
-`agenda:agenda@localhost:5442/agenda`; change one and change the other.
-
-Change a value with `casier secrets set -p agenda -e dev KEY value`, or push a whole file
-with `casier sync push -p agenda -e dev -f .env`.
-
-Without Casier, export what you need by hand:
+the Go code**. Export what you need by hand or via your shell:
 
 ```sh
 cd apps/api
@@ -78,13 +45,13 @@ mise run client
 ```
 
 The client reads no environment. It calls `/api`, relative, always, through
-`@facile/client`'s `createApi` (`apps/client/src/lib/backend.ts`).
+`requestApi` (`apps/client/src/lib/api.ts` / `apps/client/src/lib/backend.ts`).
 
 The API listens on `:4000` and the client on `:5173`. Vite proxies `/api`, `/files` and
 `/dav` to `http://127.0.0.1:4000` (`apps/client/vite.config.ts`), so development takes the
 same same-origin path as production and needs no CORS origin.
 
-Migrations run automatically at startup (`schemas.MigrateWithIssuer`). To change the schema,
+Migrations run automatically at startup (`schemas.MigrateWithLogger`). To change the schema,
 add the next numbered file under `apps/api/migrations/` with both `-- +goose Up` and
 `-- +goose Down`, update the struct in `schemas/` by hand, and regenerate `apps/api/schema.sql`:
 
@@ -101,12 +68,9 @@ pg_dump --schema-only --no-owner --no-privileges --no-comments --no-tablespaces 
 
 | Task | Command | What it does |
 |---|---|---|
-| `mise run dev` | `casier run -- …go run .` | API with the `dev` environment injected from Casier |
-| `mise run dev-offline` | `casier run --offline -- …` | Same, from the cached secrets only |
+| `mise run dev` | `cd apps/api && go run .` | Run the API |
 | `mise run client` | `bun run dev` in `apps/client` | Client dev server on `:5173` |
-| `mise run db` | `casier run -- docker compose … up db -d` | Postgres on `:5442`, credentials from Casier |
-| `mise run secrets` | `casier secrets list -p agenda -e dev` | What Casier holds for this project |
-| `mise run check-secrets` | `casier check .env.example` | Exit 1 if Casier lacks a key `.env.example` declares |
+| `mise run db` | `docker compose … up db -d` | Postgres on `:5442` |
 | `mise run install` | `bun install --frozen-lockfile` in `apps/client` | Client dependencies |
 | `mise run check` | `sh ./scripts/check.sh` | The full quality gate: Go, then the client |
 | `mise run check-go` | `sh ./scripts/check.sh --go-only` | Go half only |
@@ -118,7 +82,7 @@ Client scripts, run from `apps/client`: `bun run dev`, `bun run build`, `bun run
 
 ## The quality gate
 
-`scripts/check.sh` is the gate, and lefthook's pre-push runs it before `filet gate .`. It
+`scripts/check.sh` is the gate, and lefthook's pre-push runs it. It
 reports and never rewrites, except under `--format`:
 
 1. `gofmt -l .` over `apps/api`, ignoring `vendor/`. Any listed file fails the gate.
@@ -148,7 +112,6 @@ go test ./...
 |---|---|
 | `main_test.go` | Routing: every URL the client calls is routed, unknown `/api` paths do not reach the SPA, health survives the `/api` mount, the legacy OIDC callback redirects |
 | `modules/caldav/backend_test.go` | `MKCALENDAR` body parsing, tasks-only calendar detection, calendar-object fallback |
-| `modules/users/service_test.go` | The password floor counts runes, as porte does |
 | `internal/crypto/crypto_test.go` | AES-GCM round trip, empty string, nonce uniqueness, wrong key, deterministic key derivation |
 
 `main_test.go` carries a `clientCalls` list. **Add to it when you add an endpoint** — that
@@ -186,8 +149,6 @@ vendor tree by hand:
    `## explicit; go <version>`, then each imported package).
 4. Check it: in a scratch copy of `apps/api`, `rm -rf vendor && go mod vendor`, and diff.
    Only the three go-webdav `caldav/` files may differ.
-
-`github.com/FacileStudio/porte/directory` was added this way.
 
 ## Conventions
 

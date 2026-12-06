@@ -11,10 +11,7 @@ import (
 
 // Refusals checked before the person is asked, so they are never asked to
 // confirm what would fail.
-var (
-	errFromOpus = errors.New("this event comes from an Opus task and is read-only: edit or delete the task in Opus")
-	errReader   = errors.New("the user can only read this calendar, so the event cannot be deleted")
-)
+var errReader = errors.New("the user can only read this calendar, so the event cannot be deleted")
 
 // deleteEvent is agenda_delete_event.
 func (t *toolset) deleteEvent(ctx context.Context, req *sdk.CallToolRequest, in eventRef) (*sdk.CallToolResult, actionOutput, error) {
@@ -28,9 +25,6 @@ func (t *toolset) deleteEvent(ctx context.Context, req *sdk.CallToolRequest, in 
 	e, err := t.events.GetEvent(ctx, userID, in.EventID)
 	if err != nil {
 		return nil, actionOutput{}, mcpkit.Failure(err, hintEvent)
-	}
-	if e.Source != "" {
-		return nil, actionOutput{}, errFromOpus
 	}
 	if err := t.canWrite(ctx, userID, e.CalendarID); err != nil {
 		return nil, actionOutput{}, err

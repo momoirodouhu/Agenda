@@ -3,7 +3,7 @@ package events
 import (
 	"time"
 
-	"github.com/FacileStudio/Agenda/apps/api/schemas"
+	"github.com/momoirodouhu/Agenda/apps/api/schemas"
 )
 
 func overlapping(e *schemas.Event, from, to time.Time) []schemas.Event {

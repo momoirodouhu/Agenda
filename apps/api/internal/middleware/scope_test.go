@@ -6,10 +6,10 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/FacileStudio/Agenda/apps/api/internal/env"
 	"github.com/FacileStudio/porte"
 	"github.com/FacileStudio/porte/kit"
 	"github.com/FacileStudio/porte/session"
+	"github.com/momoirodouhu/Agenda/apps/api/internal/env"
 
 	"github.com/go-chi/chi/v5"
 )
@@ -47,7 +47,7 @@ func scopedRouter(t *testing.T) http.Handler {
 		t.Fatalf("session manager: %v", err)
 	}
 	manager.WithJWT(fakeJWT{
-		"a.b.read":  {UserID: 1, Scopes: []string{"agenda.read"}, Actor: "bulle"},
+		"a.b.read":  {UserID: 1, Scopes: []string{"agenda.read"}, Actor: "agent"},
 		"a.b.write": {UserID: 1, Scopes: []string{"agenda.write"}},
 		"a.b.other": {UserID: 1, Scopes: []string{"courrier.read"}},
 		"a.b.none":  {UserID: 1},

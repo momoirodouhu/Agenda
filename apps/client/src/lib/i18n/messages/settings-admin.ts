@@ -4,10 +4,10 @@ import type { Row } from '../row';
 export const settingsAdmin = {
 	'members.calendars': ['Calendars', 'Calendriers', 'Calendarios', 'Kalender'],
 	'members.calendarsText': [
-		'A personal calendar is shared by email address. A space’s calendar is shared with all its members.',
-		'Un calendrier personnel se partage par adresse email. Celui d’un espace est partagé avec tous ses membres.',
-		'Un calendario personal se comparte por dirección de correo. El de un espacio se comparte con todos sus miembros.',
-		'Ein persönlicher Kalender wird per E-Mail-Adresse geteilt. Der Kalender eines Bereichs wird mit allen Mitgliedern geteilt.'
+		'Share a personal calendar with other users by email address.',
+		'Partagez un calendrier personnel avec d’autres utilisateurs par adresse email.',
+		'Comparte un calendario personal con otros usuarios por dirección de correo.',
+		'Teile einen persönlichen Kalender per E-Mail-Adresse mit anderen Nutzern.'
 	],
 	'members.newCalendar': ['New calendar', 'Nouveau calendrier', 'Nuevo calendario', 'Neuer Kalender'],
 	'members.empty': [
@@ -19,33 +19,10 @@ export const settingsAdmin = {
 	'members.colCalendar': ['Calendar', 'Calendrier', 'Calendario', 'Kalender'],
 	'members.colType': ['Type', 'Type', 'Tipo', 'Typ'],
 	'members.colRole': ['Your role', 'Votre rôle', 'Tu rol', 'Deine Rolle'],
-	'members.typeSpace': ['Space', 'Espace', 'Espacio', 'Bereich'],
 	'members.typePersonal': ['Personal', 'Personnel', 'Personal', 'Persönlich'],
 	'members.typeShared': ['Shared', 'Partagé', 'Compartido', 'Geteilt'],
-	'members.spaceMembers': [
-		'Space members',
-		'Membres de l’espace',
-		'Miembros del espacio',
-		'Bereichsmitglieder'
-	],
 	'members.manage': ['Manage', 'Gérer', 'Gestionar', 'Verwalten'],
 	'members.manageAria': ['Manage {name}', 'Gérer {name}', 'Gestionar {name}', '{name} verwalten'],
-	'members.spaces': ['Spaces', 'Espaces', 'Espacios', 'Bereiche'],
-	'members.spacesText': [
-		'Each space has its own calendar, shared with all its members. It is born with the space and carries its name.',
-		'Chaque espace a son calendrier, partagé avec tous ses membres. Il naît avec l’espace et en porte le nom.',
-		'Cada espacio tiene su calendario, compartido con todos sus miembros. Nace con el espacio y lleva su nombre.',
-		'Jeder Bereich hat einen eigenen Kalender, der mit allen Mitgliedern geteilt wird. Er entsteht mit dem Bereich und trägt dessen Namen.'
-	],
-	'members.allSpaces': ['All spaces', 'Tous les espaces', 'Todos los espacios', 'Alle Bereiche'],
-	'members.spaceRow': ['Members of a space', 'Membres d’un espace', 'Miembros de un espacio', 'Mitglieder eines Bereichs'],
-	'members.spaceRowText': [
-		'Inviting, changing a role or removing someone happens in Registre, for every Facile app at once. The space’s calendar follows.',
-		'Inviter, changer un rôle ou retirer quelqu’un se fait dans Registre, pour toutes les apps Facile à la fois. Le calendrier de l’espace suit.',
-		'Invitar, cambiar un rol o quitar a alguien se hace en Registre, para todas las apps de Facile a la vez. El calendario del espacio lo sigue.',
-		'Einladen, eine Rolle ändern oder jemanden entfernen geschieht in Registre, für alle Facile-Apps zugleich. Der Kalender des Bereichs folgt.'
-	],
-	'members.seeSpaces': ['See spaces', 'Voir les espaces', 'Ver espacios', 'Bereiche ansehen'],
 	'members.toastCreated': ['Calendar created.', 'Calendrier créé.', 'Calendario creado.', 'Kalender erstellt.'],
 	'members.toastUpdated': [
 		'Calendar updated.',
@@ -75,10 +52,10 @@ export const settingsAdmin = {
 	],
 	'advanced.sso': ['Single sign-on', 'Authentification unique', 'Inicio de sesión único', 'Single Sign-on'],
 	'advanced.ssoText': [
-		'OIDC federation to Registre, the only way to sign in. Enabled by OIDC_ISSUER on the server.',
-		'Fédération OIDC vers Registre, la seule façon de se connecter. Activée par OIDC_ISSUER côté serveur.',
-		'Federación OIDC con Registre, la única forma de iniciar sesión. Se activa con OIDC_ISSUER en el servidor.',
-		'OIDC-Föderation zu Registre, die einzige Anmeldemöglichkeit. Wird serverseitig durch OIDC_ISSUER aktiviert.'
+		'OIDC federation to your identity provider, the only way to sign in. Enabled by OIDC_ISSUER on the server.',
+		'Fédération OIDC vers votre fournisseur d’identité, la seule façon de se connecter. Activée par OIDC_ISSUER côté serveur.',
+		'Federación OIDC con tu proveedor de identidad, la única forma de iniciar sesión. Se activa con OIDC_ISSUER en el servidor.',
+		'OIDC-Föderation zum Identitätsanbieter, die einzige Anmeldemöglichkeit. Wird serverseitig durch OIDC_ISSUER aktiviert.'
 	],
 	'advanced.enabled': ['Enabled', 'Activée', 'Activado', 'Aktiviert'],
 	'advanced.notConfigured': ['Not configured', 'Non configurée', 'Sin configurar', 'Nicht konfiguriert'],
@@ -128,12 +105,11 @@ export const settingsAdmin = {
 	'advanced.connect': ['Connect a client', 'Connecter un client', 'Conectar un cliente', 'Client verbinden'],
 	'advanced.danger': ['Danger zone', 'Zone de danger', 'Zona de peligro', 'Gefahrenzone'],
 	'advanced.dangerAlert': [
-		'Agenda has nothing destructive at account level: an account is an identity and owns no data of its own. What destroys belongs to the object concerned (a calendar, a space, a token) and happens where that object is managed.',
-		'Agenda n’a rien de destructif au niveau du compte : un compte est une identité, il ne possède aucune donnée en propre. Ce qui détruit appartient à l’objet concerné — un calendrier, un espace, un token — et se fait là où cet objet se gère.',
-		'Agenda no tiene nada destructivo a nivel de cuenta: una cuenta es una identidad y no posee datos propios. Lo que destruye pertenece al objeto afectado (un calendario, un espacio, un token) y se hace donde se gestiona ese objeto.',
-		'Agenda hat auf Kontoebene nichts Zerstörerisches: Ein Konto ist eine Identität und besitzt keine eigenen Daten. Was zerstört, gehört zum jeweiligen Objekt (Kalender, Bereich, Token) und geschieht dort, wo dieses Objekt verwaltet wird.'
+		'Agenda has nothing destructive at account level: an account is an identity and owns no data of its own. What destroys belongs to the object concerned (a calendar, a token) and happens where that object is managed.',
+		'Agenda n’a rien de destructif au niveau du compte : un compte est une identité, il ne possède aucune donnée en propre. Ce qui détruit appartient à l’objet concerné — un calendrier, un token — et se fait là où cet objet se gère.',
+		'Agenda no tiene nada destructivo a nivel de cuenta: una cuenta es una identidad y no posee datos propios. Lo que destruye pertenece al objeto afectado (un calendario, un token) y se hace donde se gestiona ese objeto.',
+		'Agenda hat auf Kontoebene nichts Zerstörerisches: Ein Konto ist eine Identität und besitzt keine eigenen Daten. Was zerstört, gehört zum jeweiligen Objekt (Kalender, Token) und geschieht dort, wo dieses Objekt verwaltet wird.'
 	],
 	'advanced.openCalendars': ['Open calendars', 'Ouvrir les calendriers', 'Abrir calendarios', 'Kalender öffnen'],
 	'advanced.openApi': ['Open the API tab', 'Ouvrir l’onglet API', 'Abrir la pestaña API', 'Tab API öffnen'],
-	'advanced.leaveSpace': ['Leave a space', 'Quitter un espace', 'Salir de un espacio', 'Bereich verlassen'],
 } satisfies Record<string, Row>;

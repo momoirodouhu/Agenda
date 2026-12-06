@@ -6,13 +6,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/FacileStudio/Agenda/apps/api/modules/auth"
-	"github.com/FacileStudio/Agenda/apps/api/modules/events"
 	"github.com/FacileStudio/porte"
 	portepg "github.com/FacileStudio/porte/pg"
 	"github.com/FacileStudio/porte/session"
 	"github.com/FacileStudio/tronc/mcp/mcptest"
 	"github.com/go-chi/chi/v5"
+	"github.com/momoirodouhu/Agenda/apps/api/modules/auth"
+	"github.com/momoirodouhu/Agenda/apps/api/modules/events"
 )
 
 // pendingDelete asks to delete a fresh event from a client that cannot
@@ -67,7 +67,7 @@ func TestConfirmPageNeedsBrowserSession(t *testing.T) {
 func TestConfirmPageDeletesOnce(t *testing.T) {
 	f := newFixture(t)
 	eventID, id := pendingDelete(t, f)
-	if got := onPage(f, "confirm", id, "bulle"); got.Code != http.StatusForbidden || !f.exists(eventID) {
+	if got := onPage(f, "confirm", id, "agent"); got.Code != http.StatusForbidden || !f.exists(eventID) {
 		t.Fatalf("a delegated token must not confirm, got %d", got.Code)
 	}
 	list := onPage(f, "", "", "")
@@ -113,7 +113,7 @@ func TestPendingRoutesThroughRequireAuth(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	users, err := auth.NewStore(t.Context(), sqlDB, nil)
+	users, err := auth.NewStore(t.Context(), sqlDB)
 	if err != nil {
 		t.Fatal(err)
 	}

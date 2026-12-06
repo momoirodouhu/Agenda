@@ -13,19 +13,16 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/FacileStudio/Agenda/apps/api/modules/mcp"
 	"github.com/FacileStudio/tronc/mcp/mcptest"
 	sdkauth "github.com/modelcontextprotocol/go-sdk/auth"
+	"github.com/momoirodouhu/Agenda/apps/api/modules/mcp"
 
-	"github.com/FacileStudio/Agenda/apps/api/internal/env"
-	"github.com/FacileStudio/Agenda/apps/api/modules/auth"
-	"github.com/FacileStudio/Agenda/apps/api/modules/ideas"
-	"github.com/FacileStudio/Agenda/apps/api/modules/spaces"
-	"github.com/FacileStudio/porte/directory"
 	porteKit "github.com/FacileStudio/porte/kit"
 	"github.com/FacileStudio/porte/oidc"
 	portepg "github.com/FacileStudio/porte/pg"
 	"github.com/FacileStudio/porte/session"
+	"github.com/momoirodouhu/Agenda/apps/api/internal/env"
+	"github.com/momoirodouhu/Agenda/apps/api/modules/auth"
 
 	"github.com/go-chi/chi/v5"
 )
@@ -39,7 +36,6 @@ var clientCalls = []struct {
 	path   string
 }{
 	{http.MethodGet, "/api/auth/config"},
-	{http.MethodGet, "/api/me/invitations"},
 	{http.MethodPost, "/api/auth/logout"},
 	{http.MethodPost, "/api/auth/sync-profile"},
 	{http.MethodGet, "/api/auth/oidc"},
@@ -67,29 +63,9 @@ var clientCalls = []struct {
 	{http.MethodPut, "/api/events/3/occurrences/2026-11-05"},
 	{http.MethodDelete, "/api/events/3/occurrences/2026-11-05"},
 	{http.MethodPost, "/api/events/3/occurrences/2026-11-05/restore"},
-	{http.MethodGet, "/api/plans/"},
-	{http.MethodGet, "/api/plans/4"},
-	{http.MethodPost, "/api/plans/4/apply"},
-	{http.MethodPost, "/api/plans/4/dismiss"},
-	{http.MethodGet, "/api/spaces/"},
-	{http.MethodGet, "/api/spaces/1/"},
-	{http.MethodGet, "/api/spaces/1/members"},
-	{http.MethodPost, directory.SyncPath},
-	{http.MethodPost, directory.DeletionsPath},
 	{http.MethodGet, "/api/settings/"},
 	{http.MethodPut, "/api/settings/"},
 	{http.MethodGet, "/api/live"},
-	{http.MethodGet, "/api/activities"},
-	{http.MethodGet, "/api/ideas"},
-	{http.MethodPost, "/api/ideas/generate"},
-	{http.MethodPost, "/api/ideas/i1/run"},
-	{http.MethodPost, "/api/ideas/i1/dismiss"},
-	{http.MethodGet, "/api/ideas/runs/r1"},
-	{http.MethodPost, "/api/ideas/runs/r1/approvals/c1"},
-	{http.MethodGet, "/api/bulle/profile"},
-	{http.MethodPost, "/api/bulle/runs"},
-	{http.MethodGet, "/api/bulle/runs/r1"},
-	{http.MethodPost, "/api/bulle/runs/r1/approvals/c1"},
 	{http.MethodGet, "/api/health"},
 	{http.MethodGet, "/api/ready"},
 	{http.MethodGet, "/health"},
@@ -158,21 +134,11 @@ func testRouter(t *testing.T) chi.Router {
 
 	router := chi.NewRouter()
 	if err := mountRoutes(router, mounts{
-		env:       appEnv,
-		sessions:  sessions,
-		kit:       kit,
-		auth:      authService,
-		directory: spaces.NewDirectory(nil, directory.Client{Issuer: appEnv.OIDC.Issuer}, appLogger),
-		deletions: spaces.NewDeletions(nil, directory.Client{Issuer: appEnv.OIDC.Issuer}, spaces.Erasers{}, appEnv.StorageDir, appLogger),
-		mcp:       testMCP(t),
-		invitations: &porteKit.InvitationsConfig{
-			Directory:  directory.Client{Issuer: appEnv.OIDC.Issuer, ClientID: "agenda", ClientSecret: "secret"},
-			Identities: store.Identities(),
-		},
-		ideas: ideas.NewService(nil, ideas.Config{
-			URL:   "http://bulle.invalid",
-			Token: func(context.Context) (string, error) { return "", nil },
-		}),
+		env:      appEnv,
+		sessions: sessions,
+		kit:      kit,
+		auth:     authService,
+		mcp:      testMCP(t),
 	}); err != nil {
 		t.Fatalf("mountRoutes: %v", err)
 	}
@@ -198,7 +164,7 @@ func TestNoLocalSignInRouteIsMounted(t *testing.T) {
 			recorder := httptest.NewRecorder()
 			router.ServeHTTP(recorder, httptest.NewRequest(method, path, nil))
 			if recorder.Code != http.StatusNotFound {
-				t.Errorf("%s %s = %d, want 404; sign-in goes through Registre only", method, path, recorder.Code)
+				t.Errorf("%s %s = %d, want 404; sign-in goes through OIDC only", method, path, recorder.Code)
 			}
 		}
 	}
@@ -251,16 +217,6 @@ func TestLegacyOIDCCallbackRedirectsUnderAPI(t *testing.T) {
 	}
 }
 
-func TestRegistreNudgeIsAcceptedWithoutCredentials(t *testing.T) {
-	router := testRouter(t)
-
-	recorder := httptest.NewRecorder()
-	router.ServeHTTP(recorder, httptest.NewRequest(http.MethodPost, directory.SyncPath, nil))
-	if recorder.Code != http.StatusAccepted {
-		t.Errorf("POST %s = %d, want 202; Registre's nudge carries no credentials", directory.SyncPath, recorder.Code)
-	}
-}
-
 func TestSecurityConfigAllowsTheClientsInlineScripts(t *testing.T) {
 	dir := t.TempDir()
 	page := "<html><body><script>window.boot = 1</script></body></html>"
@@ -274,13 +230,9 @@ func TestSecurityConfigAllowsTheClientsInlineScripts(t *testing.T) {
 	if len(scripts) != 1 || !strings.HasPrefix(scripts[0], "'sha256-") {
 		t.Errorf("script-src = %v, want only the page's inline script hash", scripts)
 	}
-	for _, source := range scripts {
-		if strings.Contains(source, "vision.facile.studio") {
-			t.Errorf("script-src names the Vision origin %s", source)
-		}
-	}
-	if !slices.Contains(config.CSPSources["connect-src"], "https://api-ardoise.facile.studio") {
-		t.Errorf("connect-src = %v, want the Ardoise catalog origin", config.CSPSources["connect-src"])
+	connect := config.CSPSources["connect-src"]
+	if !slices.Contains(connect, "https://api.iconify.design") {
+		t.Errorf("connect-src = %v, want the icon API origin", connect)
 	}
 }
 
@@ -313,7 +265,7 @@ func testMCP(t *testing.T) *mcp.Service {
 	refuse := func(context.Context, string, *http.Request) (*sdkauth.TokenInfo, error) {
 		return nil, sdkauth.ErrInvalidToken
 	}
-	service, err := mcp.NewService(nil, nil, nil, mcp.Config{
+	service, err := mcp.NewService(nil, nil, mcp.Config{
 		Resource: "https://agenda.example/mcp", Issuer: "https://sso.example", StateKey: []byte("k"),
 		Verifier: refuse, Pending: mcptest.NewPending(),
 	})

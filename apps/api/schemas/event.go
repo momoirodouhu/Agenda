@@ -8,13 +8,9 @@ import "time"
 // anchored the event in; both are empty on rows written before they existed.
 // OccurrenceStart is never stored: list expansion sets it to the original
 // start of the occurrence an entry stands for.
-// Source and ExternalID mark an event mirrored from another app (for example
-// "opus" and a task id); such events are read-only for users. ExternalURL
-// links back to the object in the app that owns it.
 type Event struct {
 	ID                 int64      `gorm:"column:id;primaryKey"`
 	CalendarID         int64      `gorm:"column:calendar_id;index;uniqueIndex:idx_uid_calendar"`
-	SpaceID            *int64     `gorm:"column:space_id;index"`
 	UID                string     `gorm:"column:uid;uniqueIndex:idx_uid_calendar"`
 	ETag               string     `gorm:"column:etag"`
 	Sequence           int        `gorm:"column:sequence;default:0"`
@@ -31,9 +27,6 @@ type Event struct {
 	Color              string     `gorm:"column:color;not null;default:''"`
 	Timezone           string     `gorm:"column:timezone;not null;default:''"`
 	RawICS             string     `gorm:"column:raw_ics;type:text"`
-	Source             string     `gorm:"column:source;not null;default:'';uniqueIndex:idx_event_source_external,where:source <> ''"`
-	ExternalID         string     `gorm:"column:external_id;not null;default:'';uniqueIndex:idx_event_source_external,where:source <> ''"`
-	ExternalURL        string     `gorm:"column:external_url;not null;default:''"`
 	CreatedByID        *int64     `gorm:"column:created_by_id;index"`
 	CreatedBy          *User      `gorm:"foreignKey:CreatedByID"`
 	CreatedAt          time.Time  `gorm:"column:created_at;autoCreateTime"`
@@ -55,16 +48,3 @@ type EventAttendee struct {
 }
 
 func (EventAttendee) TableName() string { return "event_attendees" }
-
-// ExternalVersion records the newest event version applied to a mirrored
-// object, so a replayed or out-of-order event cannot overwrite or resurrect
-// newer state. It also outlives the mirrored event, which is what makes a
-// delete stick.
-type ExternalVersion struct {
-	Source     string    `gorm:"column:source;primaryKey"`
-	ExternalID string    `gorm:"column:external_id;primaryKey"`
-	Version    int64     `gorm:"column:version;not null"`
-	UpdatedAt  time.Time `gorm:"column:updated_at;autoUpdateTime"`
-}
-
-func (ExternalVersion) TableName() string { return "external_versions" }

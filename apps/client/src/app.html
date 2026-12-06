@@ -4,9 +4,8 @@
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<script>
-			// Apply the stored choice before first paint, as @facile/client's theme store does
-			// after hydration: `.dark` or `.light` for an explicit choice, neither for system,
-			// which muse paints from `prefers-color-scheme` scoped to `:root:not(.light)`.
+			// Apply the stored choice before first paint: `.dark` or `.light` for an explicit choice,
+			// neither for system (`prefers-color-scheme` scoped to `:root:not(.light)`).
 			(function () {
 				try {
 					var stored = localStorage.getItem('agenda.theme');
@@ -15,19 +14,9 @@
 				} catch (e) {}
 			})();
 		</script>
-		<script>
-			(function () {
-				if (location.hostname !== 'agenda.facile.studio') return;
-				var s = document.createElement('script');
-				s.async = true;
-				s.src = '/vision-tracker.js';
-				s.setAttribute('data-mask', '');
-				document.head.appendChild(s);
-			})();
-		</script>
 
 		<title>Agenda · Your team's week, in one place</title>
-		<meta name="description" content="Meetings, deadlines and team availability, synced to your phone and your computer. Free to start." />
+		<meta name="description" content="Meetings, deadlines and team availability, synced to your phone and your computer." />
 		<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 		<link rel="icon" href="/favicon.ico" sizes="48x48" />
 		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -35,19 +24,16 @@
 		<meta name="theme-color" media="(prefers-color-scheme: light)" content="#fafafa" />
 		<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0a0a0a" />
 		<meta property="og:type" content="website" />
-		<meta property="og:site_name" content="Facile" />
+		<meta property="og:site_name" content="Agenda" />
 		<meta property="og:locale" content="en_US" />
-		<meta property="og:url" content="https://agenda.facile.studio/" />
 		<meta property="og:title" content="Agenda · Your team's week, in one place" />
-		<meta property="og:description" content="Meetings, deadlines and team availability, synced to your phone and your computer. Free to start." />
-		<meta property="og:image" content="https://agenda.facile.studio/og-image.png" />
+		<meta property="og:description" content="Meetings, deadlines and team availability, synced to your phone and your computer." />
 		<meta property="og:image:width" content="1200" />
 		<meta property="og:image:height" content="630" />
 		<meta property="og:image:alt" content="Agenda: Your team's week, in one place" />
 		<meta name="twitter:card" content="summary_large_image" />
 		<meta name="twitter:title" content="Agenda · Your team's week, in one place" />
-		<meta name="twitter:description" content="Meetings, deadlines and team availability, synced to your phone and your computer. Free to start." />
-		<meta name="twitter:image" content="https://agenda.facile.studio/og-image.png" />
+		<meta name="twitter:description" content="Meetings, deadlines and team availability, synced to your phone and your computer." />
 
 		<meta name="color-scheme" content="light dark" />
 

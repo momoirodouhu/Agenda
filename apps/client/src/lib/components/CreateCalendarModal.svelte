@@ -21,7 +21,6 @@
 	let name = $state('');
 	let color = $state('#3b82f6');
 	let description = $state('');
-	let echoUrl = $state('');
 	let saving = $state(false);
 	let error = $state('');
 
@@ -30,7 +29,6 @@
 			name = '';
 			color = '#3b82f6';
 			description = '';
-			echoUrl = '';
 			error = '';
 		}
 	});
@@ -39,7 +37,7 @@
 		if (!name.trim()) { error = t('calendarModal.nameRequired'); return; }
 		saving = true; error = '';
 		try {
-			await backend.createCalendar({ name: name.trim(), color, description: description || undefined, echo_url: echoUrl.trim() || undefined });
+			await backend.createCalendar({ name: name.trim(), color, description: description || undefined });
 			onCreated();
 		} catch (e: unknown) {
 			error = e instanceof Error ? e.message : t('common.genericError');
@@ -62,10 +60,6 @@
 
 		<Field label={t('common.description')}>
 			<Input bind:value={description} placeholder={t('calendarModal.descriptionPlaceholder')} />
-		</Field>
-
-		<Field label={t('calendarModal.echo')} helper={t('calendarModal.echoHelper')}>
-			<Input bind:value={echoUrl} placeholder="https://echo.facile.studio" />
 		</Field>
 
 		{#if error}

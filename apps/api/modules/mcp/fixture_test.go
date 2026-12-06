@@ -2,17 +2,12 @@ package mcp
 
 import (
 	"context"
-	"github.com/FacileStudio/Agenda/apps/api/internal/bus"
 	"net"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
 	"testing"
 
-	"github.com/FacileStudio/Agenda/apps/api/modules/calendars"
-	"github.com/FacileStudio/Agenda/apps/api/modules/events"
-	"github.com/FacileStudio/Agenda/apps/api/modules/plans"
-	"github.com/FacileStudio/Agenda/apps/api/schemas"
 	"github.com/FacileStudio/porte"
 	"github.com/FacileStudio/porte/mcpauth"
 	mcpkit "github.com/FacileStudio/tronc/mcp"
@@ -20,10 +15,13 @@ import (
 	"github.com/FacileStudio/tronc/testdb"
 	"github.com/go-chi/chi/v5"
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
+	"github.com/momoirodouhu/Agenda/apps/api/modules/calendars"
+	"github.com/momoirodouhu/Agenda/apps/api/modules/events"
+	"github.com/momoirodouhu/Agenda/apps/api/schemas"
 	"gorm.io/gorm"
 )
 
-// subject is the Registre sub of the test person.
+// subject is the OIDC sub of the test person.
 const subject = "person-sub"
 
 // testDBCfg is this package's scratch schema.
@@ -136,8 +134,8 @@ func (f *fixture) build(t *testing.T) *Service {
 	if err != nil {
 		t.Fatal(err)
 	}
-	f.events = events.NewService(f.db).WithOutbox(bus.New(true))
-	service, err := NewService(calendars.NewService(f.db), f.events, plans.NewService(f.db, f.events), Config{
+	f.events = events.NewService(f.db)
+	service, err := NewService(calendars.NewService(f.db), f.events, Config{
 		Resource: f.resource, Issuer: f.issuer.URL, Version: "test", StateKey: []byte("state-key"), Verifier: verifier,
 		Pending: mcpkit.PostgresPending{DB: sqlDB}, PerMinute: f.perMinute,
 	})

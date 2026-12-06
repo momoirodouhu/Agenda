@@ -1,7 +1,7 @@
 import type { CliCommand } from '@facile/muse';
 import { t } from '$lib/i18n/index.svelte';
 
-const CLI_REPO = 'https://github.com/FacileStudio/agenda-cli';
+const CLI_REPO = 'https://github.com/momoirodouhu/agenda-cli';
 
 /** The agenda CLI's releases page. */
 export const RELEASES_HREF = `${CLI_REPO}/releases`;
@@ -13,6 +13,6 @@ export const CHECKSUMS_HREF = `${CLI_REPO}/releases/latest/download/checksums.tx
 export function cliCommands(): CliCommand[] {
 	return [
 		{ label: t('landing.download.kit'), command: 'kit add agenda' },
-		{ label: t('landing.download.script'), command: `curl -fsSL https://raw.githubusercontent.com/FacileStudio/agenda-cli/main/install.sh | bash` }
+		{ label: t('landing.download.script'), command: `curl -fsSL https://raw.githubusercontent.com/momoirodouhu/agenda-cli/main/install.sh | bash` }
 	];
 }

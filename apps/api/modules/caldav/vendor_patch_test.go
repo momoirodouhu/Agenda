@@ -6,12 +6,42 @@ import (
 	"net/http/httptest"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 
-	"github.com/FacileStudio/Agenda/apps/api/schemas"
+	"github.com/FacileStudio/tronc/testdb"
+	"github.com/momoirodouhu/Agenda/apps/api/schemas"
 
 	gocaldav "github.com/emersion/go-webdav/caldav"
+	"gorm.io/gorm"
 )
+
+const testBootstrap = "docker compose up -d db   # or any PostgreSQL 16"
+
+var (
+	testDBOnce sync.Once
+	testDB     *gorm.DB
+	testDBErr  error
+	testDBCfg  = testdb.Config{Prefix: "agenda_caldav_test", Migrate: schemas.Migrate}
+)
+
+func openTestDatabase(t *testing.T) *gorm.DB {
+	t.Helper()
+
+	url, configured := testdb.URL()
+	if !configured {
+		testdb.Announce(testBootstrap)
+		t.Skip(testdb.SkipReason(testBootstrap))
+	}
+	testDBOnce.Do(func() { testDB, testDBErr = testdb.Open(url, testDBCfg) })
+	if testDBErr != nil {
+		t.Fatalf("test database: %v", testDBErr)
+	}
+	if err := testdb.Truncate(testDB, testDBCfg); err != nil {
+		t.Fatalf("reset test database: %v", err)
+	}
+	return testDB
+}
 
 const propfindAll = `<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="DAV:"><d:allprop/></d:propfind>`
 
@@ -37,7 +67,7 @@ func patchedServer(t *testing.T) (*httptest.Server, string) {
 	if err := db.Create(&cal).Error; err != nil {
 		t.Fatalf("create calendar: %v", err)
 	}
-	handler := &gocaldav.Handler{Backend: NewBackend(db, nil), Prefix: davPrefix}
+	handler := &gocaldav.Handler{Backend: NewBackend(db), Prefix: davPrefix}
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		handler.ServeHTTP(w, r.WithContext(withUser(r.Context(), &user)))
 	}))
